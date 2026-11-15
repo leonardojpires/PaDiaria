@@ -4,7 +4,7 @@ The agreed stack is React, Tailwind CSS, and TypeScript for the frontend; Node.j
 
 The project will use domain-driven design with layered architecture. Domain and application folders remain empty. Only backend bootstrapping and configuration are currently authorized.
 
-- `src/infrastructure/config/env.ts`: loads dotenv configuration and validates host, port, and environment with Zod. Invalid settings stop startup without printing their values.
+- `src/infrastructure/config/env.ts`: loads dotenv configuration and checks host, port, and environment with plain TypeScript conditionals. Invalid settings stop startup without printing their values.
 - `src/presentation/http/app.ts`: creates Express, applies Helmet, exposes `/api/health`, and returns a Portuguese JSON response for unknown routes.
 - `src/main.ts`: starts the HTTP server, reports startup errors, and closes the listener on termination signals with a ten-second shutdown timeout.
 

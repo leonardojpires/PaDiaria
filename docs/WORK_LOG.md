@@ -1,5 +1,13 @@
 # Project work log
 
+## 2026-11-15 — Remove Zod
+
+**Request:** Remove Zod to keep configuration easy to understand.
+
+**Changes:** Replaced the Zod schema with plain TypeScript variables and `if` checks. Kept the existing defaults and validation for runtime mode, nonempty host, and integer port range. Removed the dependency through npm, updating the package manifest and lockfile. Updated architecture documentation and saved the preference in `AGENTS.md`. Earlier log entries retain their historical references to Zod.
+
+**Validation:** Both workspace typechecks and the API build passed. A temporary configuration check verified defaults, valid overrides, and rejection of seven invalid cases (nonnumeric, zero, oversized, fractional, or empty port; blank host; invalid runtime mode). npm reported zero known vulnerabilities.
+
 > Current stage: minimal backend startup and configuration are authorized and implemented. Database implementation and business logic still await the owner's ER model. Earlier entries describe historical work.
 
 ## 2026-11-15 — Minimal backend bootstrapping
