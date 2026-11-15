@@ -2,7 +2,9 @@
 
 The agreed stack is React, Tailwind CSS, and TypeScript for the frontend; Node.js, Express, and TypeScript for the backend; and MySQL without an ORM.
 
-The project uses domain-driven design with layered architecture. The domain now contains a user entity and repository contract. The application layer remains empty; authentication workflows and JWT integration are deferred.
+The project uses domain-driven design with layered architecture. The domain contains a user entity and repository contract. JWT signing and verification are available in infrastructure. The application layer remains empty; authentication workflows and authorization enforcement are deferred.
+
+JWT configuration and the token service are documented in [JWT setup](JWT.md). The service is not wired into any application workflow or HTTP endpoint yet.
 
 - `src/domain/users/user.ts`: user data, roles, normalization, and basic validation.
 - `src/domain/users/user-repository.ts`: persistence contract with no MySQL dependency. See [user domain](USER_DOMAIN.md) for details.

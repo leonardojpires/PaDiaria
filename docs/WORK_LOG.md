@@ -1,5 +1,25 @@
 # Project work log
 
+## 2026-11-15 — HttpOnly JWT cookies
+
+**Request:** Store JWTs in HttpOnly cookies.
+
+**Changes:** Added a presentation-layer helper to set and clear the `access_token` cookie. Options are HttpOnly, SameSite=Lax, host-only, Path=/, and Secure in production. Cookie lifetime matches the configured JWT duration. Clearing uses the same scope without a positive lifetime. Saved the cookie requirement in `AGENTS.md` and documented transport behavior in `docs/JWT.md`.
+
+**Scope:** No application flows, production routes, cookie-reading middleware, or browser storage logic were added. Cookie helpers will be wired into authentication later; tokens must not be returned in JSON. Same-site deployment is assumed. CSRF protection and credentialed frontend requests remain part of that integration step.
+
+**Validation:** All 13 backend tests passed, including three HTTP tests of cookie headers, local HTTP behavior, and clearing. API typechecking and build passed. No Prettier was used.
+
+## 2026-11-15 — JWT infrastructure setup
+
+**Request:** Install and configure JWT without creating application logic. Keep implementation simple and do not use Prettier.
+
+**Changes:** Installed `jsonwebtoken` and its TypeScript declarations. Added a plain TypeScript JWT configuration reader and a small signing/verifying service under infrastructure. Added empty secret and 900-second expiry settings to `.env.example`, plus setup instructions in `docs/JWT.md`. Updated the working agreement to record the scope now authorized.
+
+**Decisions:** Use HS256 with a required random secret, a 15-minute default expiry, and fixed issuer/audience for PaDiaria. Tokens contain only the user id and standard JWT claims. Verification validates signatures, expiry, issuer, audience, and required claim shapes; authorization is not implemented. Secret validation occurs when the service is constructed. No real secret was generated or saved. Existing API/SQL startup remains independent of JWT until application wiring is authorized.
+
+**Validation:** All 10 backend tests passed (five user-domain and five JWT tests). API typechecking and build passed. npm reported zero known vulnerabilities during installation. Consulted the library's official documentation linked in `docs/JWT.md`. No Prettier commands were run. No routes, middleware, application logic, hashing, refresh flows, or database changes were added.
+
 ## 2026-11-15 — User domain
 
 **Request:** Start authentication work with the user domain only, keeping implementation simple. JWT will be used in a later step. Do not use Prettier.

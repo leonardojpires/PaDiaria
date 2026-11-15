@@ -1,5 +1,7 @@
 export type UserRole = 'customer' | 'staff' | 'admin';
 
+const MAX_INT32 = 2 ** 31 - 1;
+
 export interface UserProps {
   id?: number;
   name: string;
@@ -26,7 +28,7 @@ export class User {
     const address = props.address?.trim() || null;
     const role = props.role ?? 'customer';
 
-    if (props.id !== undefined && (!Number.isInteger(props.id) || props.id <= 0 || props.id > 2147483647)) {
+    if (props.id !== undefined && (!Number.isInteger(props.id) || props.id <= 0 || props.id > MAX_INT32)) {
       throw new Error('O identificador do utilizador é inválido.');
     }
 
