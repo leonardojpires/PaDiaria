@@ -1,0 +1,27 @@
+{
+  "name": "padiaria",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.0.0",
+    "npm": ">=11.0.0"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @padiaria/web",
+    "dev:web": "npm run dev -w @padiaria/web",
+    "dev:api": "npm run dev -w @padiaria/api",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "concurrently": "^10.0.7",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}

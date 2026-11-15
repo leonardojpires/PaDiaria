@@ -1,5 +1,35 @@
 # Project work log
 
+> Current stage: minimal backend startup and configuration are authorized and implemented. Database implementation and business logic still await the owner's ER model. Earlier entries describe historical work.
+
+## 2026-11-15 — Minimal backend bootstrapping
+
+**Request:** Begin bootstrapping and configuration, keeping the implementation simple and communication direct.
+
+**Changes:** Added three files: environment loading/validation, the Express application, and the server entry point. Added an environment example containing only host, port, and runtime mode. Reused the installed Express, Helmet, dotenv, Zod, tsx, and TypeScript packages. Restored backend development/build/start/typecheck scripts; root build and typecheck now cover both workspaces. Root `dev` still starts the frontend, while `dev:api` starts the backend separately.
+
+**Behavior:** The API exposes a liveness endpoint and a Portuguese 404 response. Invalid configuration prevents startup. Startup errors are reported; termination signals close the HTTP listener with a bounded shutdown wait. No database configuration, business routes, domain rules, or use cases were added.
+
+**Documentation:** Updated the working agreement to record explicit authorization for bootstrapping, plus the preference for concise chat updates. Updated the README and architecture document with current files and commands.
+
+**Validation:** Both workspaces passed typechecking and production builds. A temporary smoke check started the compiled API on port 3199 and verified health JSON, Portuguese 404 JSON, and removal of the framework header. A separate startup with an invalid port exited unsuccessfully with a configuration error. The temporary server was stopped afterward. Shutdown signal handling was not independently verified on Windows. No permanent test files or new dependencies were introduced.
+
+**Verification adjustment:** The first smoke-check assertion was affected by PowerShell's pipe encoding of the Portuguese expected text. Repeated the check using a Unicode escape in the assertion; all checks passed. The API response itself was correct.
+
+## 2026-11-15 — Reduce backend to empty structure
+
+**Request:** Remove premature specifications and all initial backend TypeScript files. Wait for the owner's ER model and structure the database before implementing business rules or application logic.
+
+**Changes:** Removed all five backend `.ts` files (four source files and one test file), generated backend JavaScript and source maps, the environment example, proposed domain module folders, application subfolders, and layer-specific specifications. Retained installed dependencies, TypeScript configuration, and four empty generic layer directories. Updated architecture, database placeholder documentation, and the README to reflect the reduced scope. Preserved the owner's existing `docs/System/REQUIREMENTS.md`.
+
+**Command changes:** Removed backend development, build, start, typecheck, and test commands. Root development, build, and typecheck commands now target only the frontend. Removed the Vite API proxy because no backend server exists at this stage.
+
+**Persistent guidance:** Added the ER-model-first sequence to `AGENTS.md`. Backend source and domain scaffolding must wait until the database stage is complete and implementation is authorized.
+
+**Validation:** Frontend typechecking and production build passed. Inspected the backend tree to verify that no `.ts` files or compiled backend output remain. No backend tests apply because its implementation and tests were removed. A bulk recursive cleanup command was blocked by the execution policy; explicit file patches and nonrecursive deletion of empty folders completed the cleanup instead.
+
+**Next step:** Receive the owner's ER model and database specifications. No business logic will be introduced ahead of that work.
+
 ## 2026-11-15 — Establish working agreement
 
 **Request:** Preserve the owner's requirement to develop the project gradually, follow best practices, retain human supervision, and document each meaningful step in detail.
@@ -23,3 +53,48 @@
 **Validation:** Checked the documentation update against the request. No application UI exists yet, so no runtime tests apply.
 
 **Outstanding items:** The regional variant of Portuguese has not yet been specified; this can be established when defining UI copy during kickoff.
+
+## 2026-11-15 — Scaffold PaDiaria
+
+**Request:** Install the initial dependencies and establish the folder structure for a React/Tailwind/TypeScript frontend, a Node.js/Express/TypeScript backend, and MySQL without an ORM, using domain-driven design and layered architecture.
+
+### 1. Inspect the environment and setup guidance
+
+- Read the repository working agreement and checked the existing files and Git status. The repository contained the agreement and work log, with no application implementation.
+- Verified Node.js 26.13.0 and npm 11.6.0 were available. The MySQL CLI was not found on PATH; this does not prove that no server is installed elsewhere.
+- Consulted the official Vite, Tailwind, Express, and MySQL2 documentation linked from the root README. Applied the Sites skill's local-only path to the requested repository scaffold.
+
+### 2. Establish the workspace and dependencies
+
+- Created private npm workspaces for `apps/web` and `apps/api`, with a shared lockfile and root commands to develop, build, typecheck, test, and format.
+- Installed React 19.3.1, Vite 8.3.8, Tailwind 4.3.5, Express 5.3.0, MySQL2 3.24.6, and TypeScript 7.0.2, plus their supporting tools and type definitions. Exact resolutions are recorded in `package-lock.json`.
+- Added Zod for environment configuration, Helmet for HTTP headers, dotenv for local environment files, tsx for backend development, Supertest for HTTP tests, concurrently for the two development servers, and Prettier for consistent formatting.
+- Added strict shared TypeScript settings, EditorConfig, formatting configuration, and Git exclusions for generated output, dependencies, and credentials.
+
+### 3. Scaffold the frontend
+
+- Connected React and Tailwind through Vite and created a minimal Portuguese placeholder page with `lang="pt"`.
+- Reserved feature folders for the customer assistant and administration dashboard, plus shared API adapters and components.
+- Configured local port 5173 and a development proxy forwarding `/api` requests to the backend on port 3000.
+
+### 4. Scaffold the backend and persistence boundary
+
+- Established domain, application, infrastructure, and presentation layers, with `main.ts` as the composition root.
+- Reserved provisional `orders` and `knowledge-base` domain folders. No domain entities or order status transitions were invented; these require domain discovery with the bakery.
+- Added validated environment settings, a MySQL2 promise pool factory, server startup, and graceful shutdown handling.
+- Added `/api/health` for HTTP liveness, Portuguese JSON error responses, bounded request bodies, and security headers.
+- Created SQL migration and development seed locations with guidance. No schema was created, no database connection was verified, and no MySQL Server installation was performed.
+
+### 5. Document and verify
+
+- Added `README.md` with setup steps, commands, prerequisites, repository layout, and reference links.
+- Added `docs/ARCHITECTURE.md` with layer responsibilities, dependency direction, provisional domain boundaries, and deferred decisions.
+- `npm run typecheck`: passed for both workspaces, including API tests.
+- `npm run build`: passed for both workspaces; generated API JavaScript and frontend assets.
+- `npm test`: all four HTTP smoke tests passed (liveness/header behavior, unknown routes, malformed JSON, and oversized JSON).
+- `npm audit`: reported zero known vulnerabilities at verification time.
+- `npm run format`: applied consistent source and document formatting.
+- `npm run dev`: both development servers started successfully. HTTP requests confirmed the frontend returned 200 with a Portuguese document language, the API health endpoint returned its expected JSON, and the same endpoint worked through the Vite proxy. Stopped the development servers after the smoke check.
+- Browser rendering was not visually inspected. Verification covered builds, HTTP behavior, and development proxy wiring.
+
+**Scope and remaining decisions:** The scaffold is ready for incremental implementation. AI and email providers, authentication, database schema, real order workflows, routing/state libraries, and production deployment are deferred to their respective tasks. The AI will collect and interpret requirements; bakery staff retain business authority. Next, establish the domain vocabulary, order lifecycle, and first use case before implementing persistence or customer workflows.
