@@ -1,5 +1,27 @@
 # Project work log
 
+## 2026-11-15 — Connect SQL files to database configuration
+
+**Request:** Link SQL execution to the configured database instead of requiring manual target selection.
+
+**Changes:** Extracted shared connection settings into `infrastructure/config/database.ts` and reused them in the existing pool and a small `scripts/run-sql.ts` command. Added root/workspace `db:run` scripts. The command reads `database/schema.sql` by default or a supplied file path relative to the repository root, connects using the API environment settings, executes the file, and closes the connection. Multiple statements are enabled only on this dedicated CLI connection. Added scripts to API typechecking and updated usage documentation.
+
+**Validation:** API typechecking and build passed. Invoked the root command with a nonexistent file to confirm argument forwarding, repository-relative path resolution, and a nonzero exit before any database connection. Did not apply SQL or modify a database; successful execution against MySQL remains unverified.
+
+**Limits:** This command requires an existing database and MySQL account. It is not a migration runner. DDL can be partially applied on failure, and trusted SQL containing `USE` or qualified names can override the default database selection.
+
+## 2026-11-15 — Structure the database from the ER model
+
+**Request:** Begin database structuring using the owner's six-table ER diagram.
+
+**Clarifications:** The owner confirmed roles `customer`, `staff`, and `admin`. Flavour is required for an order; frosting is optional.
+
+**Changes:** Added `database/schema.sql` with `users`, `flavours`, `frosting`, `fillings`, `orders`, and `order_fillings`. Preserved diagram names and data types, added primary and foreign keys, email uniqueness, the composite join key, supporting foreign-key indexes, automatic timestamps, and checks for nonnegative stock/price and positive weight. Used MySQL 8.4, InnoDB, and `utf8mb4` as the SQL target. Recorded implementation choices in `docs/DATABASE.md`, including optional phone/address, required order details, default values, and restrictive deletion behavior. Updated current project guidance and documentation.
+
+**Scope:** A standalone schema definition for an empty selected database. No database was created or modified, and no migrations, seeds, repositories, or business workflows were added. Existing system requirements were preserved.
+
+**Validation:** Reviewed all six table definitions against the diagram and confirmed answers, including matching foreign-key types, creation order, and nullable frosting. Consulted official MySQL foreign-key and CHECK documentation linked in `docs/DATABASE.md`. No MySQL CLI was found, and the Docker engine was unavailable, so SQL execution and constraint integration tests remain pending. Application tests were not rerun because no application code changed.
+
 ## 2026-11-15 — Run both development servers with watch mode
 
 **Request:** Automatically refresh both servers during development.

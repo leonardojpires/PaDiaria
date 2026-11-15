@@ -6,13 +6,13 @@ A bakery web application with a customer assistant and an administrative dashboa
 
 Dependencies and tooling are installed. The frontend has a minimal Portuguese placeholder. The backend has minimal Express startup, validated environment configuration, and a liveness endpoint. Domain and application folders remain empty.
 
-Next, the owner will provide the ER model and database specifications. Database structure comes before domain rules and application logic.
+The supplied ER model is translated into `database/schema.sql`. See [database structure](docs/DATABASE.md) for confirmed decisions and SQL details. The schema has not yet been applied to MySQL. Domain rules and application logic remain a later step.
 
 ## Stack
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS.
 - Backend: Node.js, Express, TypeScript. Only startup and configuration are implemented.
-- Database: MySQL with the MySQL2 driver and a configured connection pool, without an ORM. MySQL Server is a separate prerequisite; no schema is defined.
+- Database: MySQL with the MySQL2 driver and a configured connection pool, without an ORM. The initial schema targets MySQL 8.4; MySQL Server is a separate prerequisite.
 - Tooling: npm workspaces, TypeScript, Prettier. Previously installed backend support and testing dependencies remain available for later stages.
 
 Exact dependency resolutions are recorded in `package-lock.json`.
@@ -41,11 +41,13 @@ API defaults are `HOST=127.0.0.1`, `PORT=3000`, and `NODE_ENV=development`. To o
 
 ## Database configuration
 
+Run `npm run db:run` from the repository root to apply `database/schema.sql` using the settings in `apps/api/.env`. For another trusted SQL file, use `npm run db:run -- path/to/file.sql` (path relative to the repository root). MySQL and the selected database must already exist; the initial schema expects an empty database. No MySQL CLI installation is needed.
+
 Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `apps/api/.env` using your MySQL instance's values. The example uses localhost, port 3306, and `padiaria` for the database and user names. These are configurable placeholders; the application does not create the database or user. The password defaults to empty for local setup; supply the actual account password when configuring your instance.
 
 `apps/api/src/infrastructure/database/pool.ts` exports a shared promise-based MySQL pool with up to 10 connections and 100 queued requests. Connections open only when a query or connection is requested. The HTTP server does not query MySQL at startup. Future infrastructure repositories can import this pool and use parameterized `execute` calls. Scripts that use it should close it with `await pool.end()` when finished.
 
-No migrations, seeds, schema changes, or live database verification are included in this step.
+The initial six-table schema is in `database/schema.sql`; apply it only to an empty, selected database. No migrations or seeds are included. Live database verification remains outstanding.
 
 ## Structure
 
@@ -64,6 +66,7 @@ apps/
       presentation/http/       Express app and liveness endpoint
       main.ts                  Server startup and error reporting
 database/
+  schema.sql                   Initial six-table schema
   migrations/                  Reserved location; no SQL defined
   seeds/                       Reserved location; no data defined
 docs/
