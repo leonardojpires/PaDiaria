@@ -1,5 +1,15 @@
 # Project work log
 
+## 2026-11-15 — Keep code simple
+
+**Request:** Use simple working code while preserving scalability and maintainability.
+
+**Changes:** Saved the rule in `AGENTS.md`, emphasizing clear responsibilities, readable code, necessary validation, and abstractions justified by current requirements. Applied it to the preceding discussion of `main.ts`: removed the shutdown flag, timeout, and signal handlers. Kept server startup and startup error reporting. Updated current architecture and setup documentation.
+
+**Tradeoff:** The process now uses default termination behavior. Graceful shutdown will be introduced when resource cleanup or deployment requirements justify it.
+
+**Validation:** Backend typechecking and build passed. Formatted the changed files. No new dependencies or tests were added for this small removal.
+
 ## 2026-11-15 — Remove Zod
 
 **Request:** Remove Zod to keep configuration easy to understand.

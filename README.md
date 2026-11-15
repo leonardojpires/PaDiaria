@@ -51,7 +51,7 @@ apps/
       application/             Empty generic layer
       infrastructure/config/   Environment loading and validation
       presentation/http/       Express app and liveness endpoint
-      main.ts                  Server startup and shutdown
+      main.ts                  Server startup and error reporting
 database/
   migrations/                  Reserved location; no SQL defined
   seeds/                       Reserved location; no data defined

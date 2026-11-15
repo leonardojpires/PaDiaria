@@ -12,6 +12,13 @@ These instructions preserve the project owner's working preferences for future s
 - Use plain TypeScript checks for configuration validation. Do not introduce Zod; the owner requested its removal to keep the code familiar and simple.
 - Follow established best practices appropriate to the requested task and the project's chosen technologies. Explain consequential decisions and tradeoffs.
 
+## Simplicity and maintainability
+
+- Use the simplest clear implementation that meets the current requirements. Do not overcomplicate the code.
+- Preserve scalability and maintainability through clear responsibilities, readable names, and the agreed layer boundaries.
+- Add abstractions, dependencies, and lifecycle machinery only when a concrete requirement justifies them. Avoid speculative features and premature optimization.
+- Simplicity must not remove necessary validation, error handling, or correctness safeguards.
+
 ## Language
 
 - The owner writes prompts in English; keep project discussions in English.

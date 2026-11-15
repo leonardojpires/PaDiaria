@@ -6,7 +6,7 @@ The project will use domain-driven design with layered architecture. Domain and 
 
 - `src/infrastructure/config/env.ts`: loads dotenv configuration and checks host, port, and environment with plain TypeScript conditionals. Invalid settings stop startup without printing their values.
 - `src/presentation/http/app.ts`: creates Express, applies Helmet, exposes `/api/health`, and returns a Portuguese JSON response for unknown routes.
-- `src/main.ts`: starts the HTTP server, reports startup errors, and closes the listener on termination signals with a ten-second shutdown timeout.
+- `src/main.ts`: starts the HTTP server and reports startup errors. Custom shutdown handling is deferred until resource cleanup or deployment requirements call for it; the process currently uses default signal behavior.
 
 The existing TypeScript configurations build Node ESM output into `dist`. No new dependencies are needed. Request-body parsing, business endpoints, database access, and additional abstractions will be added only when required.
 
