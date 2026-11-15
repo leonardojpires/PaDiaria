@@ -4,9 +4,9 @@ A bakery web application with a customer assistant and an administrative dashboa
 
 ## Current stage
 
-Dependencies and tooling are installed. The frontend has a minimal Portuguese placeholder. The backend has minimal Express startup, validated environment configuration, and a liveness endpoint. Domain and application folders remain empty.
+Dependencies and tooling are installed. The frontend has a minimal Portuguese placeholder. The backend has Express startup, validated configuration, a liveness endpoint, and a user domain. The application layer remains empty. See [user domain](docs/USER_DOMAIN.md) for the entity and repository contract.
 
-The supplied ER model is translated into `database/schema.sql`. See [database structure](docs/DATABASE.md) for confirmed decisions and SQL details. The schema has not yet been applied to MySQL. Domain rules and application logic remain a later step.
+The supplied ER model is translated into `database/schema.sql`. See [database structure](docs/DATABASE.md) for confirmed decisions and SQL details. Schema execution has not been verified in this session. JWT authentication, authorization, and application workflows remain later steps.
 
 ## Stack
 
@@ -59,7 +59,7 @@ apps/
     tsconfig.json              TypeScript configuration
     tsconfig.build.json        Build configuration
     src/
-      domain/                  Empty generic layer
+      domain/users/            User entity, roles, and repository contract
       application/             Empty generic layer
       infrastructure/config/   Environment loading and validation
       infrastructure/database/ MySQL connection pool

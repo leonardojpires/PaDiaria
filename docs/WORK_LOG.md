@@ -1,5 +1,15 @@
 # Project work log
 
+## 2026-11-15 — User domain
+
+**Request:** Start authentication work with the user domain only, keeping implementation simple. JWT will be used in a later step. Do not use Prettier.
+
+**Changes:** Added a `User` entity with typed roles, basic validation, normalization, optional contact fields, and private password-hash storage. Added a `UserRepository` interface with find-by-id, find-by-email, and create operations. No database implementation, application workflow, JWT integration, or hashing dependency was introduced. Added domain documentation and saved the no-Prettier preference in `AGENTS.md`.
+
+**Decisions:** New users default to customer; ids remain null until persistence. Database-managed timestamps stay outside the entity until needed. The entity accepts existing password hashes without selecting a hashing algorithm. Registration must later set roles explicitly rather than accept them from user input.
+
+**Validation:** All five domain tests passed, covering normal and invalid inputs and password-hash serialization behavior. API typechecking and build passed. No Prettier command was run.
+
 ## 2026-11-15 — Connect SQL files to database configuration
 
 **Request:** Link SQL execution to the configured database instead of requiring manual target selection.

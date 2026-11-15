@@ -9,6 +9,8 @@ These instructions preserve the project owner's working preferences for future s
 - Keep each task scoped to the agreed stage. Do not begin later stages or unrelated features without user direction.
 - Backend bootstrapping, MySQL connection configuration, and an initial schema based on the supplied ER model are authorized. Keep them minimal. Roles are customer, staff, and admin; flavour is required and frosting is optional. Business logic, domain modules, migrations, and seeds require their own implementation step.
 - Keep chat updates direct and concise; record necessary implementation details in the work log.
+- The user domain is authorized as the first authentication step. JWT authentication/authorization and application workflows remain separate later steps.
+- Do not run Prettier or apply automated Prettier formatting. Keep code formatting readable and consistent by hand.
 - Use plain TypeScript checks for configuration validation. Do not introduce Zod; the owner requested its removal to keep the code familiar and simple.
 - Follow established best practices appropriate to the requested task and the project's chosen technologies. Explain consequential decisions and tradeoffs.
 

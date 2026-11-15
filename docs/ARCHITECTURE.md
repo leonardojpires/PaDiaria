@@ -2,7 +2,10 @@
 
 The agreed stack is React, Tailwind CSS, and TypeScript for the frontend; Node.js, Express, and TypeScript for the backend; and MySQL without an ORM.
 
-The project will use domain-driven design with layered architecture. Domain and application folders remain empty. Only backend bootstrapping and configuration are currently authorized.
+The project uses domain-driven design with layered architecture. The domain now contains a user entity and repository contract. The application layer remains empty; authentication workflows and JWT integration are deferred.
+
+- `src/domain/users/user.ts`: user data, roles, normalization, and basic validation.
+- `src/domain/users/user-repository.ts`: persistence contract with no MySQL dependency. See [user domain](USER_DOMAIN.md) for details.
 
 - `src/infrastructure/config/env.ts`: loads dotenv configuration and checks host, port, and environment with plain TypeScript conditionals. Invalid settings stop startup without printing their values.
 - `src/infrastructure/config/database.ts`: shared connection settings used by the application pool and the SQL CLI.
@@ -19,6 +22,6 @@ The existing TypeScript configurations build Node ESM output into `dist`. No new
 2. Review and structure the database with the owner (initial SQL prepared; MySQL execution pending).
 3. Introduce domain rules and application logic incrementally, as authorized.
 
-The initial schema is defined in `database/schema.sql` from the supplied ER model. [Database documentation](DATABASE.md) records confirmed roles, optional frosting, and other SQL choices. No migrations, seeds, application queries, or repositories are introduced. The health route remains independent of MySQL.
+The initial schema is defined in `database/schema.sql` from the supplied ER model. [Database documentation](DATABASE.md) records confirmed roles, optional frosting, and other SQL choices. No migrations, seeds, application queries, or repository implementations are introduced. The health route remains independent of MySQL.
 
 The frontend placeholder runs independently, with no API proxy or backend integration.
