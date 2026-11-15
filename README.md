@@ -12,7 +12,7 @@ Next, the owner will provide the ER model and database specifications. Database 
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS.
 - Backend: Node.js, Express, TypeScript. Only startup and configuration are implemented.
-- Database: MySQL with the MySQL2 driver, without an ORM. MySQL Server is a separate prerequisite; no connection or schema is configured.
+- Database: MySQL with the MySQL2 driver and a configured connection pool, without an ORM. MySQL Server is a separate prerequisite; no schema is defined.
 - Tooling: npm workspaces, TypeScript, Prettier. Previously installed backend support and testing dependencies remain available for later stages.
 
 Exact dependency resolutions are recorded in `package-lock.json`.
@@ -21,21 +21,31 @@ Exact dependency resolutions are recorded in `package-lock.json`.
 
 Use Node.js 24 or newer and npm 11 or newer. Run `npm ci` from the repository root, then `npm run dev` and open `http://127.0.0.1:5173`.
 
-| Command                            | Purpose                               |
-| ---------------------------------- | ------------------------------------- |
-| `npm run dev`                      | Start the frontend development server |
-| `npm run dev:web`                  | Start the frontend development server |
-| `npm run dev:api`                  | Start the API in watch mode           |
-| `npm run build`                    | Build both applications               |
-| `npm run typecheck`                | Typecheck both applications           |
-| `npm run start -w @padiaria/api`   | Run the compiled API after building   |
-| `npm run preview -w @padiaria/web` | Preview the built frontend            |
-| `npm run format:check`             | Check repository formatting           |
-| `npm run format`                   | Format repository files               |
+| Command                            | Purpose                                   |
+| ---------------------------------- | ----------------------------------------- |
+| `npm run dev`                      | Start both servers with automatic refresh |
+| `npm run dev:web`                  | Start the frontend development server     |
+| `npm run dev:api`                  | Start the API in watch mode               |
+| `npm run build`                    | Build both applications                   |
+| `npm run typecheck`                | Typecheck both applications               |
+| `npm run start -w @padiaria/api`   | Run the compiled API after building       |
+| `npm run preview -w @padiaria/web` | Preview the built frontend                |
+| `npm run format:check`             | Check repository formatting               |
+| `npm run format`                   | Format repository files                   |
 
-Start the API in a separate terminal with `npm run dev:api`. Defaults are `HOST=127.0.0.1`, `PORT=3000`, and `NODE_ENV=development`. To override them, copy `apps/api/.env.example` to `apps/api/.env` and edit it. Run commands through npm workspaces so dotenv loads the file from `apps/api`.
+`npm run dev` starts both servers in one terminal. The API uses `tsx watch` to restart when backend TypeScript files or `apps/api/.env` change. Vite handles frontend updates through hot module replacement. Stop both with Ctrl+C. You can still run either server separately using `dev:api` or `dev:web`.
 
-`GET http://127.0.0.1:3000/api/health` returns `{"status":"ok"}`. This checks HTTP liveness only. There is no database connection or frontend API integration yet.
+API defaults are `HOST=127.0.0.1`, `PORT=3000`, and `NODE_ENV=development`. To override them, copy `apps/api/.env.example` to `apps/api/.env` and edit it. Run commands through npm workspaces so dotenv loads the file from `apps/api`.
+
+`GET http://127.0.0.1:3000/api/health` returns `{"status":"ok"}`. This checks HTTP liveness only, not database connectivity. There is no frontend API integration yet.
+
+## Database configuration
+
+Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `apps/api/.env` using your MySQL instance's values. The example uses localhost, port 3306, and `padiaria` for the database and user names. These are configurable placeholders; the application does not create the database or user. The password defaults to empty for local setup; supply the actual account password when configuring your instance.
+
+`apps/api/src/infrastructure/database/pool.ts` exports a shared promise-based MySQL pool with up to 10 connections and 100 queued requests. Connections open only when a query or connection is requested. The HTTP server does not query MySQL at startup. Future infrastructure repositories can import this pool and use parameterized `execute` calls. Scripts that use it should close it with `await pool.end()` when finished.
+
+No migrations, seeds, schema changes, or live database verification are included in this step.
 
 ## Structure
 
@@ -50,6 +60,7 @@ apps/
       domain/                  Empty generic layer
       application/             Empty generic layer
       infrastructure/config/   Environment loading and validation
+      infrastructure/database/ MySQL connection pool
       presentation/http/       Express app and liveness endpoint
       main.ts                  Server startup and error reporting
 database/

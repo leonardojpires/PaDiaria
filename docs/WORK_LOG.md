@@ -1,5 +1,23 @@
 # Project work log
 
+## 2026-11-15 — Run both development servers with watch mode
+
+**Request:** Automatically refresh both servers during development.
+
+**Changes:** Root `npm run dev` now uses the installed concurrently package to run the API and frontend together, stopping the other process when one exits. The backend uses tsx's `watch` command with explicit includes for all backend TypeScript files and `.env`, including files not yet imported. Vite continues to handle React updates through its existing hot module replacement support. Separate development commands remain available. No dependencies were added.
+
+**Validation:** Confirmed the installed tsx CLI supports `watch --include`. The default ports were occupied by existing servers, so verified both commands on temporary ports 3199 and 5199 without stopping existing processes. The API health request and frontend HTTP request succeeded. Touching the backend entry file triggered a logged tsx restart and successful startup. Browser-side hot module replacement was not visually tested. Stopped the temporary servers afterward. An initial temporary launch used an incorrect internal concurrently path; rerunning through its installed command shim succeeded.
+
+## 2026-11-15 — Database connection configuration
+
+**Request:** Add database configuration without migrations or seeds, keeping the code simple.
+
+**Changes:** Added MySQL host, port, database name, user, and password settings to `env.ts` and `.env.example`. Plain TypeScript checks reject empty host/name/user and invalid port numbers. Added `infrastructure/database/pool.ts`, exporting a shared MySQL2 promise pool with 10 connections, a queue limit of 100, and `utf8mb4`. Reused the installed MySQL2 dependency. Updated the README, architecture notes, and working agreement to reflect the authorized scope.
+
+**Behavior:** The pool opens connections on demand. No startup query, database creation, repository, migration, or seed was introduced. The existing health endpoint still checks HTTP liveness only. Local credentials belong in the ignored `apps/api/.env`; example database and user names do not provision anything.
+
+**Validation:** Backend typechecking and build passed. A temporary check confirmed seven invalid database configuration cases are rejected and that the pool can be created and closed without opening a connection. A real MySQL connection was not verified because no configured instance was supplied.
+
 ## 2026-11-15 — Keep code simple
 
 **Request:** Use simple working code while preserving scalability and maintainability.

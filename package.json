@@ -10,7 +10,7 @@
     "npm": ">=11.0.0"
   },
   "scripts": {
-    "dev": "npm run dev -w @padiaria/web",
+    "dev": "concurrently --kill-others -n api,web \"npm run dev:api\" \"npm run dev:web\"",
     "dev:web": "npm run dev -w @padiaria/web",
     "dev:api": "npm run dev -w @padiaria/api",
     "build": "npm run build --workspaces",
