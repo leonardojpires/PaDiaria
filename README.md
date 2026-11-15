@@ -62,7 +62,7 @@ apps/
       domain/users/            User entity, roles, and repository contract
       application/             Empty generic layer
       infrastructure/config/   Environment loading and validation
-      infrastructure/database/ MySQL connection pool
+      infrastructure/database/ MySQL pool and user repository
       presentation/http/       Express app and liveness endpoint
       main.ts                  Server startup and error reporting
 database/

@@ -22,9 +22,9 @@ The optional role is for trusted application code and reconstructing stored user
 
 ## UserRepository
 
-`user-repository.ts` defines a small interface for finding a user by id/email and creating a user. Missing lookups return `null`; creation returns a user with its assigned id. The implementation will belong in infrastructure. Email uniqueness remains enforced by the schema and will need error mapping in that implementation.
+`user-repository.ts` defines a small interface for finding a user by id/email and creating a user. Missing lookups return `null`; creation returns a user with its assigned id. The [MySQL implementation](USER_REPOSITORY.md) lives in infrastructure and maps duplicate-email errors from the database constraint.
 
-There are no Express, MySQL, JWT, or environment imports in the domain. No repository implementation, registration/login use case, route, token generation, or password-hashing dependency was added.
+There are no Express, MySQL, JWT, or environment imports in the domain. Repository implementation and JWT helpers live outside it; registration/login use cases and password hashing remain later steps.
 
 ## Verification
 

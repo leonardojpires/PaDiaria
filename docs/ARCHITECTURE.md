@@ -8,6 +8,7 @@ JWT configuration and the token service are documented in [JWT setup](JWT.md). T
 
 - `src/domain/users/user.ts`: user data, roles, normalization, and basic validation.
 - `src/domain/users/user-repository.ts`: persistence contract with no MySQL dependency. See [user domain](USER_DOMAIN.md) for details.
+- `src/infrastructure/database/mysql-user-repository.ts`: implements user creation and lookups using parameterized SQL. See [user persistence](USER_REPOSITORY.md).
 
 - `src/infrastructure/config/env.ts`: loads dotenv configuration and checks host, port, and environment with plain TypeScript conditionals. Invalid settings stop startup without printing their values.
 - `src/infrastructure/config/database.ts`: shared connection settings used by the application pool and the SQL CLI.
@@ -24,6 +25,6 @@ The existing TypeScript configurations build Node ESM output into `dist`. No new
 2. Review and structure the database with the owner (initial SQL prepared; MySQL execution pending).
 3. Introduce domain rules and application logic incrementally, as authorized.
 
-The initial schema is defined in `database/schema.sql` from the supplied ER model. [Database documentation](DATABASE.md) records confirmed roles, optional frosting, and other SQL choices. No migrations, seeds, application queries, or repository implementations are introduced. The health route remains independent of MySQL.
+The initial schema is defined in `database/schema.sql` from the supplied ER model. [Database documentation](DATABASE.md) records confirmed roles, optional frosting, and other SQL choices. The root `/database` directory contains SQL assets; all application and business-rule code stays in `apps/api`. User persistence is implemented in API infrastructure. No migrations, seeds, or authentication workflows are introduced. The health route remains independent of MySQL.
 
 The frontend placeholder runs independently, with no API proxy or backend integration.

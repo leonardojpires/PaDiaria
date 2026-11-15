@@ -7,6 +7,7 @@ These instructions preserve the project owner's working preferences for future s
 - Develop this project gradually through the assistant interface.
 - Do not skip important steps in discovery, planning, implementation, validation, or documentation.
 - Keep each task scoped to the agreed stage. Do not begin later stages or unrelated features without user direction.
+- Keep all application and business-rule code inside `apps/api`, never in the root `/database` directory. The MySQL user repository implementation is authorized; authentication application workflows remain a separate step.
 - Backend bootstrapping, MySQL connection configuration, and an initial schema based on the supplied ER model are authorized. Keep them minimal. Roles are customer, staff, and admin; flavour is required and frosting is optional. Business logic, domain modules, migrations, and seeds require their own implementation step.
 - Keep chat updates direct and concise; record necessary implementation details in the work log.
 - The user domain and JWT infrastructure setup (configuration, signing, verification) are authorized. Authentication/authorization application workflows and routes remain separate later steps.

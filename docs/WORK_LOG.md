@@ -1,5 +1,15 @@
 # Project work log
 
+## 2026-11-15 — MySQL user repository
+
+**Request:** Implement user persistence in infrastructure, keeping all application and business-rule code inside `apps/api`, outside the root `/database` directory.
+
+**Changes:** Added `MysqlUserRepository` implementing `create`, `findById`, and `findByEmail`. It uses the existing pool by default, prepared statements with bound values, explicit column selection, and a small row-to-entity mapper. Creation stores the provided hash, returns a new entity with the insert id, rejects already-persisted entities, and translates duplicate-email database errors. Other database failures propagate. Added repository documentation and saved the directory-boundary rule in `AGENTS.md`.
+
+**Scope:** No schema, seed, migration, password hashing, role assignment, authentication workflow, or HTTP route changes. The repository is ready for future application wiring; no live data was inserted.
+
+**Validation:** API typecheck and build passed. All 19 backend tests passed, including six new repository tests using an injected fake SQL executor. These cover mapping, absent records, normalized email lookup, safe parameter binding, generated ids without mutation, duplicate-email handling, and failure propagation. Live MySQL integration remains unverified. No Prettier or new dependencies were used.
+
 ## 2026-11-15 — HttpOnly JWT cookies
 
 **Request:** Store JWTs in HttpOnly cookies.
