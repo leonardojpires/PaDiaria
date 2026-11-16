@@ -1,5 +1,18 @@
 ﻿# Project work log
 
+## 2026-11-16 - Add managed stock units to catalog items
+
+**Request:** Replace vague stock quantities with a unit field and add a dashboard panel for staff/admin to manage stock units.
+
+**Decisions:** Units are separate managed records (`name`, `abbreviation`) referenced from catalog items by `unitId`. Names and abbreviations are unique. Stock remains whole-number `INT`; no unit conversion or fractional stock is added. Customers may read units; staff/admin manage them. The catalog `unit_id` is nullable in the database to preserve existing stock values without guessing their unit. New catalog create/update requests require a valid unit.
+
+**Backend and database changes:** Added `units` to the initial schema, unique constraints on unit name/abbreviation, and nullable restrictive `unit_id` foreign keys on flavours, frosting, and fillings. Added `database/migrations/2026-11-16-add-catalog-units.sql` for an existing database; existing rows retain their quantities and remain unassigned until staff selects the correct unit. Added the `Unit` domain entity/repository, MySQL repository, `UnitService`, catalog item unit validation, `/api/catalog/units` CRUD endpoints, request validation, response DTOs, duplicate/reference error mapping, and role access (all authenticated roles read; staff/admin write). Catalog DTOs now include `unitId`, and catalog creation/update validates the referenced unit. No seed units were added.
+
+**Frontend changes:** Added a dashboard Units panel with local form state backed by the units API for list/create/edit/delete, confirmation before deletion, and success/error toasts. Catalog item forms require a unit selection and send `unitId`; item rows show stock with the chosen abbreviation. Existing stock rows with no unit can be edited and assigned one. Orders remain demo-only.
+
+**Validation:** API and web typechecks and production builds passed. SQL/schema/docs were reviewed for matching table/column names and nullability. MySQL migration execution and live API integration were not run. No tests were run and no Prettier was used.
+
+**Next step:** Apply the SQL migration once if the existing database uses the previous schema, then create unit records in the dashboard and assign units to existing catalog items.
 ## 2026-11-16 - Add dashboard success and error toasts
 
 **Request:** Add success and error toast notifications to dashboard actions.
@@ -354,3 +367,18 @@
 - Browser rendering was not visually inspected. Verification covered builds, HTTP behavior, and development proxy wiring.
 
 **Scope and remaining decisions:** The scaffold is ready for incremental implementation. AI and email providers, authentication, database schema, real order workflows, routing/state libraries, and production deployment are deferred to their respective tasks. The AI will collect and interpret requirements; bakery staff retain business authority. Next, establish the domain vocabulary, order lifecycle, and first use case before implementing persistence or customer workflows.
+## 2026-11-16 - Keep stock-unit changes in standalone migration
+
+**Request:** Keep new units SQL out of `database/schema.sql`; provide it as a migration for the existing database.
+
+**Changes:** Restored `database/schema.sql` to the original ER model, removing the `units` table and catalog `unit_id` columns and constraints from the initial schema. Kept the unit table and nullable catalog references in `database/migrations/2026-11-16-add-catalog-units.sql`. Updated `docs/DATABASE.md` to distinguish the initial schema from the optional standalone migration and explain how to apply it to an existing database. The backend and dashboard unit implementation is unchanged.
+
+**Validation:** Reviewed the schema and documentation diff and ran `git diff --check`. The SQL migration was not executed against MySQL.
+
+## 2026-11-16 - Name the stock-unit SQL migration
+
+**Request:** Create a standalone migration for the stock-unit extension instead of adding it to the initial schema.
+
+**Changes:** Named the migration `database/migrations/2026-11-16-001-add-stock-units.sql`, updated the apply instructions in `docs/DATABASE.md`, and replaced the outdated migrations README with instructions for manually applying SQL files. The migration remains separate from `database/schema.sql` and has not been executed.
+
+**Validation:** Verified migration references and ran `git diff --check`.

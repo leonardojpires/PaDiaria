@@ -4,6 +4,13 @@ export interface CatalogItem {
   id: number;
   name: string;
   stockQuantity: number;
+  unitId: number | null;
+}
+
+export interface StockUnit {
+  id: number;
+  name: string;
+  abbreviation: string;
 }
 
 interface CatalogItemsResponse {
@@ -14,8 +21,11 @@ interface CatalogItemResponse {
   item: CatalogItem;
 }
 
-async function request<T>(kind: CatalogKind, path = '', options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api/catalog/${kind}${path}`, {
+interface UnitsResponse { units: StockUnit[] }
+interface UnitResponse { unit: StockUnit }
+
+async function request<T>(resource: CatalogKind | 'units', path = '', options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`/api/catalog/${resource}${path}`, {
     ...options,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...options.headers },
@@ -38,15 +48,33 @@ export const catalogApi = {
     return (await request<CatalogItemsResponse>(kind)).items;
   },
 
-  async create(kind: CatalogKind, input: { name: string; stockQuantity?: number }): Promise<CatalogItem> {
+  async create(kind: CatalogKind, input: { name: string; stockQuantity?: number; unitId: number }): Promise<CatalogItem> {
     return (await request<CatalogItemResponse>(kind, '', { method: 'POST', body: JSON.stringify(input) })).item;
   },
 
-  async update(kind: CatalogKind, id: number, input: { name: string; stockQuantity: number }): Promise<CatalogItem> {
+  async update(kind: CatalogKind, id: number, input: { name: string; stockQuantity: number; unitId: number }): Promise<CatalogItem> {
     return (await request<CatalogItemResponse>(kind, `/${id}`, { method: 'PUT', body: JSON.stringify(input) })).item;
   },
 
   remove(kind: CatalogKind, id: number): Promise<void> {
     return request<void>(kind, `/${id}`, { method: 'DELETE' });
+  },
+};
+
+export const unitApi = {
+  async list(): Promise<StockUnit[]> {
+    return (await request<UnitsResponse>('units')).units;
+  },
+
+  async create(input: { name: string; abbreviation: string }): Promise<StockUnit> {
+    return (await request<UnitResponse>('units', '', { method: 'POST', body: JSON.stringify(input) })).unit;
+  },
+
+  async update(id: number, input: { name: string; abbreviation: string }): Promise<StockUnit> {
+    return (await request<UnitResponse>('units', `/${id}`, { method: 'PUT', body: JSON.stringify(input) })).unit;
+  },
+
+  remove(id: number): Promise<void> {
+    return request<void>('units', `/${id}`, { method: 'DELETE' });
   },
 };

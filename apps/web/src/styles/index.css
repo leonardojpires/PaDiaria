@@ -106,6 +106,8 @@ a { color: inherit; }
 .field small { color: var(--muted); font-size: 11px; font-weight: 400; }
 .field a { color: var(--purple-dark); font-size: 11px; font-weight: 600; text-decoration: none; }
 .field input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #dcd7e1; border-radius: 6px; background: #fff; color: var(--ink); font-size: 14px; }
+.field select { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #dcd7e1; border-radius: 6px; background: #fff; color: var(--ink); font-size: 14px; }
+.field select:disabled { background: #f5f3f5; color: #8b8490; }
 .field input::placeholder { color: #9a94a0; }
 .field input:focus { border-color: var(--purple); outline: 3px solid rgba(100,108,255,.18); }
 .full-width { width: 100%; }
@@ -200,6 +202,7 @@ a { color: inherit; }
 .catalog-form h3, .catalog-list-heading h3 { margin: -8px 0 2px; font-family: var(--serif); font-size: 20px; font-weight: 400; }
 .catalog-form .field { gap: 6px; }
 .catalog-form .field input { min-height: 42px; }
+.catalog-form .field select { min-height: 42px; }
 .catalog-form .button { margin-top: 2px; }
 .form-hint { margin: 0; line-height: 1.5; text-align: center; }
 .cancel-edit { justify-self: center; }

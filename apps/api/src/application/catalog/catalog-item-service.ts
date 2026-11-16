@@ -1,14 +1,18 @@
 import type { CatalogItem, CatalogItemProps } from '../../domain/catalog/catalog-item.js';
 import type { CatalogItemRepository } from '../../domain/catalog/catalog-item-repository.js';
+import type { UnitRepository } from '../../domain/catalog/unit-repository.js';
+import { UnitNotFoundError } from './unit-service.js';
 
 export interface CreateCatalogItemInput {
   name: string;
   stockQuantity?: number;
+  unitId: number;
 }
 
 export interface UpdateCatalogItemInput {
   name: string;
   stockQuantity: number;
+  unitId: number;
 }
 
 type CatalogItemClass<T extends CatalogItem> = new (catalogItemData: CatalogItemProps) => T;
@@ -24,6 +28,7 @@ export class CatalogItemService<T extends CatalogItem> {
   constructor(
     private readonly items: CatalogItemRepository<T>,
     private readonly itemClass: CatalogItemClass<T>,
+    private readonly units: UnitRepository,
   ) {}
 
   list(): Promise<T[]> {
@@ -39,13 +44,15 @@ export class CatalogItemService<T extends CatalogItem> {
     return item;
   }
 
-  create(input: CreateCatalogItemInput): Promise<T> {
+  async create(input: CreateCatalogItemInput): Promise<T> {
+    if (!await this.units.findById(input.unitId)) throw new UnitNotFoundError();
     const item = new this.itemClass(input);
     return this.items.create(item);
   }
 
   async update(id: number, input: UpdateCatalogItemInput): Promise<T> {
     const existingItem = await this.get(id);
+    if (!await this.units.findById(input.unitId)) throw new UnitNotFoundError();
     if (existingItem.id === null) {
       throw new Error('O artigo de catálogo ainda não tem um identificador.');
     }
@@ -54,6 +61,7 @@ export class CatalogItemService<T extends CatalogItem> {
       id: existingItem.id,
       name: input.name,
       stockQuantity: input.stockQuantity,
+      unitId: input.unitId,
     });
 
     return this.items.update(updatedItem);

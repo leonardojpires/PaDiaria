@@ -9,6 +9,7 @@ interface CatalogItemResponse {
   id: number;
   name: string;
   stockQuantity: number;
+  unitId: number | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -29,6 +30,8 @@ function parseCatalogItemBody(body: unknown, update: boolean): CreateCatalogItem
   const name = body.name.trim();
   if (!name || name.length > 255) return null;
 
+  if (!Number.isInteger(body.unitId) || (body.unitId as number) <= 0 || (body.unitId as number) > MAX_INT32) return null;
+
   if (update && (!Number.isInteger(body.stockQuantity) || (body.stockQuantity as number) < 0 || (body.stockQuantity as number) > MAX_INT32)) {
     return null;
   }
@@ -37,13 +40,17 @@ function parseCatalogItemBody(body: unknown, update: boolean): CreateCatalogItem
     return null;
   }
 
-  if (update) return { name, stockQuantity: body.stockQuantity as number };
-  return body.stockQuantity === undefined ? { name } : { name, stockQuantity: body.stockQuantity as number };
+  if (update) return { name, stockQuantity: body.stockQuantity as number, unitId: body.unitId as number };
+  return {
+    name,
+    unitId: body.unitId as number,
+    ...(body.stockQuantity === undefined ? {} : { stockQuantity: body.stockQuantity as number }),
+  };
 }
 
 function toResponse(item: CatalogItem): CatalogItemResponse {
   if (item.id === null) throw new Error('O artigo de catálogo não tem identificador.');
-  return { id: item.id, name: item.name, stockQuantity: item.stockQuantity };
+  return { id: item.id, name: item.name, stockQuantity: item.stockQuantity, unitId: item.unitId };
 }
 
 function sendError(response: Response, error: unknown): void {
@@ -54,6 +61,11 @@ function sendError(response: Response, error: unknown): void {
 
   if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ER_ROW_IS_REFERENCED_2') {
     response.status(409).json({ message: 'Não é possível eliminar este artigo porque está associado a encomendas.' });
+    return;
+  }
+
+  if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ER_NO_REFERENCED_ROW_2') {
+    response.status(400).json({ message: 'A unidade selecionada não existe.' });
     return;
   }
 

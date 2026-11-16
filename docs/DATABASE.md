@@ -1,6 +1,6 @@
 # Database structure
 
-Source: the owner's bakery ER diagram supplied on 2026-11-15.
+Source: the owner's bakery ER diagram supplied on 2026-11-15. The stock-unit extension is provided separately as a migration and is not part of the initial schema.
 
 ## Tables in the model
 
@@ -27,21 +27,24 @@ All tables contain `created_at DATETIME` and `updated_at DATETIME`.
 
 - `users.role` allows `customer`, `staff`, and `admin`.
 - Every order requires a flavour; frosting is optional (`frosting_id` can be `NULL`).
+- Stock quantities remain whole numbers. The unit extension adds a separately managed unit list linked from catalog items.
+- A unit has a name and an abbreviation. Both are unique. Unit records referenced by catalog items cannot be deleted.
 
 ## SQL choices
 
-The initial definition is in `database/schema.sql`, targeting MySQL 8.4 with InnoDB and `utf8mb4`.
+The original ER model's initial definition is in `database/schema.sql`, targeting MySQL 8.4 with InnoDB and `utf8mb4`. The managed-unit change is intentionally kept out of that file and is available only as a separate SQL migration.
 
 - Single-column primary keys use auto-incrementing integers; the join table uses the composite key in the model.
 - Phone and address are optional. Other non-key fields are required. Orders therefore require weight, payment type, format, and price at insertion; this does not introduce draft-order behavior.
 - New users default to `customer`; stock defaults to zero; order status defaults to `pending`.
-- Stock and price cannot be negative; weight must be positive. Stock units and weight units still need to be defined before implementing calculations.
+- Units have no seed values. Staff/admin create the unit list before assigning units to catalog items. The application does not convert between units.
+- Stock quantities and prices cannot be negative; weight must be positive. Catalog stock quantities remain whole numbers. Unit records are labels; no conversion, deduction, or pricing calculations are defined.
 - `created_at` defaults to the insertion time. `updated_at` is maintained automatically on changes. These `DATETIME` values use the database session's time zone; a consistent time-zone policy is still needed before deployment.
 - Foreign keys have supporting indexes and restrict deletion or primary-key changes while referenced. Nothing is deleted automatically, including join rows. Deletion workflows remain future work.
-- Email is unique under the chosen case-insensitive collation. No uniqueness rule was added to catalog names.
+- Email is unique under the chosen case-insensitive collation. Unit names and abbreviations are unique; no uniqueness rule was added to catalog item names.
 - Payment type, format, and status remain `VARCHAR(50)` as modeled. Allowed values and status transitions are not enforced here.
 
-These choices fill in SQL details not specified in the diagram and can be revised before the schema is applied.
+These choices fill in SQL details not specified in the diagram and can be revised before the schema is applied. Unit-specific choices apply only to the standalone migration.
 
 ## Applying and verifying
 
@@ -55,6 +58,8 @@ npm run db:run -- database/schema.sql
 
 The command defaults to `database/schema.sql`. It loads the same `databaseConfig` as the application pool, selecting `DB_NAME` on `DB_HOST` with `DB_USER` and `DB_PASSWORD`. It requires Node.js and the installed dependencies, not the MySQL CLI. MySQL must be running and the database and account must already exist.
 
+For an existing database, apply `database/migrations/2026-11-16-001-add-stock-units.sql` separately with `npm run db:run -- database/migrations/2026-11-16-001-add-stock-units.sql`. The migration creates the units table and adds nullable unit references to catalog tables. Existing rows keep their quantities with `unit_id = NULL`; assign the correct units from the dashboard. The migration creates no unit seed data. The initial `schema.sql` does not include these changes.
+
 Only the dedicated CLI connection enables multiple statements; the application pool does not. Run trusted project SQL files only. A file containing `USE` or explicitly qualified table names can override the configured target. SQL executes as written: there is no migration tracking or automatic rollback of DDL. If execution fails partway through, inspect the database before retrying. The command closes its connection and exits unsuccessfully on errors.
 
 The schema has not been executed against MySQL in this session: no MySQL CLI was available and the Docker engine was not running. Review checked table definitions, foreign-key targets, matching key types, and the confirmed relationship choices. A live check should verify creation, duplicate email/filling rejection, invalid foreign-key rejection, numeric constraints, and orders with `NULL` frosting.
@@ -63,6 +68,6 @@ Constraint reference: [MySQL foreign keys](https://dev.mysql.com/doc/refman/8.4/
 
 ## Implementation notes
 
-Keep the table and column names from the diagram, including singular `frosting`. The `password` column will store password hashes, never plaintext. Units for stock quantities and cake weight are not specified in the diagram; no stock deduction or pricing logic is implied by this structure.
+Keep the table and column names from the diagram, including singular `frosting`. The `password` column will store password hashes, never plaintext. Staff/admin manage units and assign them to catalog items; customers can read the unit list. No unit conversions, stock deductions, or pricing logic are implied by this structure. The unit extension is a one-time standalone SQL file, not an automatic migration runner. No unit seed data is added.
 
-This step covers database structure only. It does not introduce repositories, business rules, migrations, or seeds.
+The initial schema remains aligned with the original ER model. Apply the standalone unit migration only where that extension is wanted; there is no migration tracking or automatic migration runner.

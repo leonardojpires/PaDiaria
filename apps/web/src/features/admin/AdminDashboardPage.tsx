@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { catalogApi } from '../../shared/api/catalog-api';
-import type { CatalogItem, CatalogKind } from '../../shared/api/catalog-api';
+import { catalogApi, unitApi } from '../../shared/api/catalog-api';
+import type { CatalogItem, CatalogKind, StockUnit } from '../../shared/api/catalog-api';
 import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import { Toast } from '../../shared/components/Toast';
 
 type OrderStatus = 'pending' | 'accepted' | 'in_progress' | 'completed' | 'rejected';
-type DashboardTab = 'overview' | 'orders' | 'catalog';
+type DashboardTab = 'overview' | 'orders' | 'catalog' | 'units';
 
 interface BakeryOrder {
   id: string;
@@ -67,17 +67,26 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [orderFilter, setOrderFilter] = useState<OrderStatus | 'all'>('all');
   const [catalog, setCatalog] = useState(emptyCatalog);
+  const [units, setUnits] = useState<StockUnit[]>([]);
   const [catalogKind, setCatalogKind] = useState<CatalogKind>('flavours');
   const [itemName, setItemName] = useState('');
   const [itemStock, setItemStock] = useState('0');
+  const [itemUnitId, setItemUnitId] = useState('');
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
+  const [unitName, setUnitName] = useState('');
+  const [unitAbbreviation, setUnitAbbreviation] = useState('');
+  const [editingUnitId, setEditingUnitId] = useState<number | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogReloadKey, setCatalogReloadKey] = useState(0);
   const [catalogError, setCatalogError] = useState('');
+  const [unitsError, setUnitsError] = useState('');
   const [savingCatalog, setSavingCatalog] = useState(false);
+  const [savingUnit, setSavingUnit] = useState(false);
   const [deletingCatalog, setDeletingCatalog] = useState(false);
+  const [deletingUnit, setDeletingUnit] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<CatalogEntry | null>(null);
+  const [pendingUnitDelete, setPendingUnitDelete] = useState<StockUnit | null>(null);
   const [pendingOrderStatus, setPendingOrderStatus] = useState<PendingOrderStatus | null>(null);
 
   const visibleOrders = useMemo(
@@ -94,14 +103,32 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   useEffect(() => {
     let cancelled = false;
     setCatalogLoading(true);
-    Promise.all([
+    Promise.allSettled([
       catalogApi.list('flavours'),
       catalogApi.list('frosting'),
       catalogApi.list('fillings'),
-    ]).then(([flavours, frosting, fillings]) => {
-      if (!cancelled) setCatalog({ flavours, frosting, fillings });
-    }).catch(cause => {
-      if (!cancelled) setCatalogError(cause instanceof Error ? cause.message : 'Não foi possível carregar o catálogo.');
+      unitApi.list(),
+    ]).then(([flavoursResult, frostingResult, fillingsResult, unitsResult]) => {
+      if (!cancelled) {
+        const catalogResults = [flavoursResult, frostingResult, fillingsResult];
+        const firstCatalogError = catalogResults.find(result => result.status === 'rejected');
+        if (firstCatalogError?.status === 'rejected') {
+          setCatalogError(firstCatalogError.reason instanceof Error ? firstCatalogError.reason.message : 'Não foi possível carregar o catálogo.');
+        } else {
+          setCatalog({
+            flavours: flavoursResult.status === 'fulfilled' ? flavoursResult.value : [],
+            frosting: frostingResult.status === 'fulfilled' ? frostingResult.value : [],
+            fillings: fillingsResult.status === 'fulfilled' ? fillingsResult.value : [],
+          });
+        }
+
+        if (unitsResult.status === 'fulfilled') {
+          setUnits(unitsResult.value);
+          setItemUnitId(current => current || String(unitsResult.value[0]?.id ?? ''));
+        } else {
+          setUnitsError(unitsResult.reason instanceof Error ? unitsResult.reason.message : 'Não foi possível carregar as unidades.');
+        }
+      }
     }).finally(() => {
       if (!cancelled) setCatalogLoading(false);
     });
@@ -118,6 +145,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
     setEditingItemId(item.id);
     setItemName(item.name);
     setItemStock(String(item.stockQuantity));
+    setItemUnitId(item.unitId === null ? '' : String(item.unitId));
     setToast(null);
   }
 
@@ -125,19 +153,20 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
     setEditingItemId(null);
     setItemName('');
     setItemStock('0');
+    setItemUnitId(String(units[0]?.id ?? ''));
   }
 
   async function saveCatalogItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const stock = Number(itemStock);
-    if (!itemName.trim() || !Number.isInteger(stock) || stock < 0 || stock > 2147483647) return;
+    if (!itemName.trim() || !Number.isInteger(stock) || stock < 0 || stock > 2147483647 || !itemUnitId) return;
 
     setSavingCatalog(true);
     setToast(null);
     try {
       const savedItem = editingItemId === null
-        ? await catalogApi.create(catalogKind, { name: itemName.trim(), stockQuantity: stock })
-        : await catalogApi.update(catalogKind, editingItemId, { name: itemName.trim(), stockQuantity: stock });
+        ? await catalogApi.create(catalogKind, { name: itemName.trim(), stockQuantity: stock, unitId: Number(itemUnitId) })
+        : await catalogApi.update(catalogKind, editingItemId, { name: itemName.trim(), stockQuantity: stock, unitId: Number(itemUnitId) });
 
       setCatalog(current => ({
         ...current,
@@ -175,6 +204,63 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
     }
   }
 
+  function startEditUnit(unit: StockUnit) {
+    setEditingUnitId(unit.id);
+    setUnitName(unit.name);
+    setUnitAbbreviation(unit.abbreviation);
+    setToast(null);
+  }
+
+  function resetUnitForm() {
+    setEditingUnitId(null);
+    setUnitName('');
+    setUnitAbbreviation('');
+  }
+
+  async function saveUnit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = unitName.trim();
+    const abbreviation = unitAbbreviation.trim();
+    if (!name || name.length > 255 || !abbreviation || abbreviation.length > 20) return;
+
+    setSavingUnit(true);
+    setToast(null);
+    try {
+      const savedUnit = editingUnitId === null
+        ? await unitApi.create({ name, abbreviation })
+        : await unitApi.update(editingUnitId, { name, abbreviation });
+      setUnits(current => editingUnitId === null
+        ? [...current, savedUnit]
+        : current.map(unit => unit.id === savedUnit.id ? savedUnit : unit));
+      setItemUnitId(current => current || String(savedUnit.id));
+      setToast({ type: 'success', message: editingUnitId === null ? 'Unidade adicionada.' : 'Unidade atualizada.' });
+      resetUnitForm();
+    } catch (cause) {
+      setToast({ type: 'error', message: cause instanceof Error ? cause.message : 'Não foi possível guardar a unidade.' });
+    } finally {
+      setSavingUnit(false);
+    }
+  }
+
+  async function confirmRemoveUnit() {
+    if (!pendingUnitDelete) return;
+    setDeletingUnit(true);
+    setToast(null);
+    try {
+      await unitApi.remove(pendingUnitDelete.id);
+      setUnits(current => current.filter(unit => unit.id !== pendingUnitDelete.id));
+      if (editingUnitId === pendingUnitDelete.id) resetUnitForm();
+      if (itemUnitId === String(pendingUnitDelete.id)) setItemUnitId('');
+      setToast({ type: 'success', message: 'Unidade removida.' });
+      setPendingUnitDelete(null);
+    } catch (cause) {
+      setToast({ type: 'error', message: cause instanceof Error ? cause.message : 'Não foi possível remover a unidade.' });
+      setPendingUnitDelete(null);
+    } finally {
+      setDeletingUnit(false);
+    }
+  }
+
   function confirmOrderStatusChange() {
     if (!pendingOrderStatus) return;
     changeOrderStatus(pendingOrderStatus.orderId, pendingOrderStatus.status);
@@ -197,6 +283,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
         <button type="button" aria-pressed={activeTab === 'overview'} className={activeTab === 'overview' ? 'is-active' : ''} onClick={() => openPanel('overview')}><span aria-hidden="true">⌂</span> Visão geral</button>
         <button type="button" aria-pressed={activeTab === 'orders'} className={activeTab === 'orders' ? 'is-active' : ''} onClick={() => openPanel('orders')}><span aria-hidden="true">▤</span> Encomendas <span className="nav-count">{orders.filter(order => order.status === 'pending').length}</span></button>
         <button type="button" aria-pressed={activeTab === 'catalog'} className={activeTab === 'catalog' ? 'is-active' : ''} onClick={() => openPanel('catalog')}><span aria-hidden="true">◫</span> Catálogo</button>
+        <button type="button" aria-pressed={activeTab === 'units'} className={activeTab === 'units' ? 'is-active' : ''} onClick={() => openPanel('units')}><span aria-hidden="true">↔</span> Unidades</button>
       </nav>
 
       <div className="dashboard-panel">
@@ -242,15 +329,38 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
               <h3>{editingItemId === null ? `Adicionar ${catalogLabels[catalogKind].toLowerCase().slice(0, -1)}` : 'Atualizar artigo'}</h3>
               <label className="field"><span>Nome</span><input value={itemName} onChange={event => setItemName(event.target.value)} maxLength={255} required placeholder="Ex.: Chocolate" /></label>
               <label className="field"><span>Quantidade em stock</span><input type="number" min="0" max="2147483647" step="1" value={itemStock} onChange={event => setItemStock(event.target.value)} required /></label>
-              <button className="button button-primary full-width" type="submit" disabled={savingCatalog || catalogLoading}>{savingCatalog ? 'A guardar…' : editingItemId === null ? 'Adicionar ao catálogo' : 'Guardar alterações'}</button>
+              <label className="field"><span>Unidade de stock</span><select value={itemUnitId} onChange={event => setItemUnitId(event.target.value)} required disabled={units.length === 0}><option value="">Selecione uma unidade</option>{units.map(unit => <option value={unit.id} key={unit.id}>{unit.name} ({unit.abbreviation})</option>)}</select></label>
+              {units.length === 0 && !unitsError && <p className="form-hint">Crie uma unidade antes de adicionar artigos. <button type="button" className="dashboard-text-button" onClick={() => openPanel('units')}>Gerir unidades</button></p>}
+              <button className="button button-primary full-width" type="submit" disabled={savingCatalog || catalogLoading || units.length === 0}>{savingCatalog ? 'A guardar…' : editingItemId === null ? 'Adicionar ao catálogo' : 'Guardar alterações'}</button>
               {editingItemId !== null && <button className="dashboard-text-button cancel-edit" type="button" onClick={resetItemForm}>Cancelar edição</button>}
               <p className="form-hint">As alterações são guardadas no catálogo da padaria.</p>
             </form>
             <div className="catalog-items"><div className="catalog-list-heading"><h3>{catalogLabels[catalogKind]}</h3><span>{catalog[catalogKind].length} artigos</span></div>
               {catalogLoading && <p className="empty-state" role="status">A carregar catálogo…</p>}
-              {!catalogLoading && catalogError && <div className="catalog-load-error"><p role="alert">{catalogError}</p><button type="button" className="dashboard-text-button" onClick={() => { setCatalogError(''); setCatalogReloadKey(value => value + 1); }}>Tentar novamente</button></div>}
-              {!catalogLoading && !catalogError && catalog[catalogKind].map(item => <article className="catalog-item-row" key={item.id}><span className="catalog-item-mark" aria-hidden="true">✳</span><span className="catalog-item-info"><strong>{item.name}</strong><small>{item.stockQuantity} unidades disponíveis</small></span><button type="button" className="icon-button" aria-label={`Editar ${item.name}`} onClick={() => startEdit(item)}>Editar</button><button type="button" className="icon-button danger-action" aria-label={`Remover ${item.name}`} onClick={() => setPendingDelete(item)}>Remover</button></article>)}
-              {!catalogLoading && !catalogError && catalog[catalogKind].length === 0 && <p className="empty-state">Ainda não há artigos nesta categoria.</p>}
+              {!catalogLoading && (catalogError || unitsError) && <div className="catalog-load-error"><p role="alert">{catalogError || unitsError}</p><button type="button" className="dashboard-text-button" onClick={() => { setCatalogError(''); setUnitsError(''); setCatalogReloadKey(value => value + 1); }}>Tentar novamente</button></div>}
+              {!catalogLoading && !catalogError && !unitsError && catalog[catalogKind].map(item => <article className="catalog-item-row" key={item.id}><span className="catalog-item-mark" aria-hidden="true">✳</span><span className="catalog-item-info"><strong>{item.name}</strong><small>{item.stockQuantity} {units.find(unit => unit.id === item.unitId)?.abbreviation ?? 'sem unidade atribuída'}</small></span><button type="button" className="icon-button" aria-label={`Editar ${item.name}`} onClick={() => startEdit(item)}>Editar</button><button type="button" className="icon-button danger-action" aria-label={`Remover ${item.name}`} onClick={() => setPendingDelete(item)}>Remover</button></article>)}
+              {!catalogLoading && !catalogError && !unitsError && catalog[catalogKind].length === 0 && <p className="empty-state">Ainda não há artigos nesta categoria.</p>}
+            </div>
+          </div>
+        </section>}
+
+        {activeTab === 'units' && <section aria-labelledby="units-title">
+          <div className="panel-title-row"><div><p className="dashboard-eyebrow">Unidades de stock</p><h2 id="units-title">Gerir unidades</h2><p className="panel-description">Defina as unidades usadas para indicar o stock do catálogo.</p></div></div>
+          <div className="catalog-layout">
+            <form className="catalog-form" onSubmit={saveUnit}>
+              <p className="dashboard-eyebrow">{editingUnitId === null ? 'Nova unidade' : 'Editar unidade'}</p>
+              <h3>{editingUnitId === null ? 'Adicionar unidade' : 'Atualizar unidade'}</h3>
+              <label className="field"><span>Nome da unidade</span><input value={unitName} onChange={event => setUnitName(event.target.value)} maxLength={255} required placeholder="Ex.: Quilograma" /></label>
+              <label className="field"><span>Abreviatura</span><input value={unitAbbreviation} onChange={event => setUnitAbbreviation(event.target.value)} maxLength={20} required placeholder="Ex.: kg" /></label>
+              <button className="button button-primary full-width" type="submit" disabled={savingUnit || Boolean(unitsError)}>{savingUnit ? 'A guardar…' : editingUnitId === null ? 'Adicionar unidade' : 'Guardar alterações'}</button>
+              {editingUnitId !== null && <button className="dashboard-text-button cancel-edit" type="button" onClick={resetUnitForm}>Cancelar edição</button>}
+              <p className="form-hint">A mesma unidade pode ser usada em vários artigos.</p>
+            </form>
+            <div className="catalog-items"><div className="catalog-list-heading"><h3>Unidades disponíveis</h3><span>{units.length} unidades</span></div>
+              {catalogLoading && <p className="empty-state" role="status">A carregar unidades…</p>}
+              {!catalogLoading && unitsError && <div className="catalog-load-error"><p role="alert">{unitsError}</p><button type="button" className="dashboard-text-button" onClick={() => { setCatalogError(''); setUnitsError(''); setCatalogReloadKey(value => value + 1); }}>Tentar novamente</button></div>}
+              {!catalogLoading && !unitsError && units.map(unit => <article className="catalog-item-row" key={unit.id}><span className="catalog-item-mark" aria-hidden="true">↔</span><span className="catalog-item-info"><strong>{unit.name}</strong><small>Abreviatura: {unit.abbreviation}</small></span><button type="button" className="icon-button" aria-label={`Editar unidade ${unit.name}`} onClick={() => startEditUnit(unit)}>Editar</button><button type="button" className="icon-button danger-action" aria-label={`Remover unidade ${unit.name}`} onClick={() => setPendingUnitDelete(unit)}>Remover</button></article>)}
+              {!catalogLoading && !unitsError && units.length === 0 && <p className="empty-state">Ainda não existem unidades. Adicione uma para começar a usar stock com unidades claras.</p>}
             </div>
           </div>
         </section>}
@@ -266,6 +376,15 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
     busy={deletingCatalog}
     onCancel={() => setPendingDelete(null)}
     onConfirm={() => void confirmRemoveCatalogItem()}
+  />}
+  {pendingUnitDelete && <ConfirmationModal
+    title="Remover unidade?"
+    description={`A unidade “${pendingUnitDelete.name}” será removida. Unidades usadas por artigos do catálogo não podem ser removidas.`}
+    confirmLabel="Remover unidade"
+    destructive
+    busy={deletingUnit}
+    onCancel={() => setPendingUnitDelete(null)}
+    onConfirm={() => void confirmRemoveUnit()}
   />}
   {pendingOrderStatus && <ConfirmationModal
     title="Confirmar alteração do estado?"

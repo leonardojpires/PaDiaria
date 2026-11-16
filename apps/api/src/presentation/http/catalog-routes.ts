@@ -5,9 +5,11 @@ import type { Flavour } from '../../domain/catalog/flavour.js';
 import type { Frosting } from '../../domain/catalog/frosting.js';
 import type { AuthorizeUser } from '../../application/auth/authorize-user.js';
 import type { CatalogItemService } from '../../application/catalog/catalog-item-service.js';
+import type { UnitService } from '../../application/catalog/unit-service.js';
 import type { createAuthCookie } from './auth-cookie.js';
 import { createCatalogController } from './catalog-controller.js';
 import { requireRoles } from './auth-middleware.js';
+import { createUnitRouter } from './unit-routes.js';
 
 type AuthCookie = ReturnType<typeof createAuthCookie>;
 
@@ -15,6 +17,7 @@ interface CatalogDependencies {
   fillings: CatalogItemService<Filling>;
   flavours: CatalogItemService<Flavour>;
   frosting: CatalogItemService<Frosting>;
+  units: UnitService;
   authorizeUser: AuthorizeUser;
   authCookie: AuthCookie;
 }
@@ -40,6 +43,7 @@ function createItemRouter<T extends CatalogItem>(
 
 export function createCatalogRouter(dependencies: CatalogDependencies): Router {
   const router = Router();
+  router.use('/units', createUnitRouter(dependencies.units, dependencies.authorizeUser, dependencies.authCookie));
   router.use('/fillings', createItemRouter(dependencies.fillings, dependencies.authorizeUser, dependencies.authCookie));
   router.use('/flavours', createItemRouter(dependencies.flavours, dependencies.authorizeUser, dependencies.authCookie));
   router.use('/frosting', createItemRouter(dependencies.frosting, dependencies.authorizeUser, dependencies.authCookie));
