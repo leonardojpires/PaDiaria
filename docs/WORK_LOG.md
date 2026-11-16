@@ -1,5 +1,14 @@
 ﻿# Project work log
 
+## 2026-11-16 - Organize API composition by feature
+
+**Request:** Organize the growing import/dependency setup in `app.ts` for maintainability.
+
+**Changes:** Kept `app.ts` focused on Express middleware, health handling, and mounting feature routers. Added `auth-module.ts` to assemble auth use cases, JWT/cookie services, and the user repository; it returns the router plus shared authorization/cookie dependencies. Added `catalog-module.ts` to assemble catalog entities, application services, and MySQL repositories before creating the catalog router. Auth and catalog setup are grouped by feature, and the same shared auth dependencies are reused. This improves separation and readability; import grouping itself does not change runtime performance.
+
+**Validation:** API typecheck, production build, and `git diff --check` for the changed composition files passed. No tests were run and no Prettier was used.
+
+**Follow-up:** Standardized both feature factories to return an object with a `router` property. `app.ts` now creates the feature modules and mounts each module router consistently; it contains Express setup and composition only.
 ## 2026-11-16 - Separate HTTP routes from controllers
 
 **Request:** Separate route definitions from controller logic before continuing presentation-layer work.
