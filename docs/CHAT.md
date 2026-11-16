@@ -36,7 +36,7 @@ The authenticated user ID comes from middleware. Client-supplied user IDs, draft
 ## UI behavior
 
 - Answering displays plain text. The composer remains available while configuring a cake.
-- Questioning shows one specification at a time: catalog checkboxes (one flavour, one or more fillings, optional single frosting), followed by weight in kg, format and payment type as text inputs.
+- Questioning shows one specification at a time: catalog checkboxes (one flavour, one or more fillings, optional single frosting), followed by weight in kg and format as text inputs. Payment method is chosen later in the payment area, not in chat.
 - Ready shows the accumulated choices and offers confirmation. Confirmation stays in Ready; it does not create an order or initiate payment.
 - The summary resolves catalog IDs to names using the existing authenticated catalog API. Missing catalog items are explicitly labelled unavailable.
 - After an informational answer, the UI reads the current conversation to restore any pending question. Refreshing or navigating away also restores the server draft. The displayed message transcript is local component state and is not restored after a reload.
@@ -48,4 +48,10 @@ The API keeps drafts only in process memory. Restarting it clears drafts; separa
 
 Automated checks cover the service, Groq adapter with mocked transport, and real Express HTTP requests with test authentication/catalog dependencies. They verify cookie requirements, input validation, draft continuity, question interruptions, cancellation, user isolation and safe provider errors. No live Groq or database write is required by these tests.
 
-Manual browser checks remaining: sign in, complete all six specifications, ask a question halfway through, skip frosting, confirm, cancel, refresh mid-conversation, and inspect mobile layout/keyboard interaction. A live walkthrough requires configured Groq and MySQL. The current work verified production builds and local HTTP serving, but did not inspect browser rendering.
+Manual browser checks remaining: sign in, complete all five specifications, ask a question halfway through, skip frosting, confirm, cancel, refresh mid-conversation, and inspect mobile layout/keyboard interaction. A live walkthrough requires configured Groq and MySQL. The current work verified production builds and local HTTP serving, but did not inspect browser rendering.
+
+## Catalog answers
+
+Before interpreting a chat message, the API reads all three catalog lists. Groq receives Portuguese field labels and selected item names, rather than internal draft keys or IDs. It is instructed to classify catalog/availability questions separately and to avoid unsupported bakery facts. For a catalog question, the adapter ignores generated prose and constructs an authoritative list from those database results, explicitly explaining that unlisted items are not in the catalog. Empty categories are reported as such. This describes catalog membership, not guaranteed stock or fulfilment.
+
+Catalog question classification still depends on Groq. Tests verify the supplied context and deterministic response generation with a mocked provider; live model classification is not guaranteed by those tests. General questions remain generated, grounded by the same catalog and instructions. Raw internal field names in generated text are replaced with Portuguese terms as a fallback. A catalog read failure stops interpretation instead of allowing an answer without catalog context.

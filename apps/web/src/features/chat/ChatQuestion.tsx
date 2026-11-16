@@ -43,7 +43,7 @@ export function ChatQuestion({ question, busy, onAnswer }: Props) {
         </div>
         {!question.options?.length && <p className="chat-hint">Não existem opções disponíveis neste momento.</p>}
       </> : <label className="field">
-        <span>{question.specification === 'weight' ? 'Peso em quilogramas (kg)' : question.specification === 'format' ? 'Formato' : 'Método de pagamento'}</span>
+        <span>{question.specification === 'weight' ? 'Peso em quilogramas (kg)' : 'Formato'}</span>
         <input value={answerText} onChange={event => setAnswerText(event.target.value)} required maxLength={50}
           inputMode={question.specification === 'weight' ? 'decimal' : 'text'}
           placeholder={question.specification === 'weight' ? 'Por exemplo, 1,5' : 'Escreva a sua resposta'} />

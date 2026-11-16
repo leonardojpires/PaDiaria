@@ -21,6 +21,19 @@ function setup(interpret?: ChatInterpreter) {
   return { service, items, repository };
 }
 
+test('every chat message receives the current database catalog', async () => {
+  const catalogs: string[][] = [];
+  const { service, items } = setup(async (_message, context) => {
+    catalogs.push(context.catalog.flavours.map(item => item.name));
+    return { intent: 'question', message: 'Resposta.' };
+  });
+
+  await service.send(1, 'Têm pistácio?');
+  items.splice(1, 1);
+  await service.send(1, 'Que sabores existem?');
+  assert.deepEqual(catalogs, [['Chocolate', 'Baunilha'], ['Chocolate']]);
+});
+
 test('collects one specification per turn and keeps Ready safe after confirmation', async () => {
   const { service } = setup();
   const first = await service.send(1, 'começar');
@@ -33,10 +46,9 @@ test('collects one specification per turn and keeps Ready safe after confirmatio
   assert.equal(weightPrompt.input, 'text');
   assert.match(weightPrompt.message, /quilogramas \(kg\)/);
   await service.send(1, '1,25');
-  await service.send(1, '', 'redondo');
-  const ready = await service.send(1, '', 'cartão');
+  const ready = await service.send(1, '', 'redondo');
   assert.equal(ready.state, 'ready');
-  assert.deepEqual(ready.draft, { flavourId: 1, fillingIds: [2], frostingId: null, weight: 1.25, format: 'redondo', paymentType: 'cartão' });
+  assert.deepEqual(ready.draft, { flavourId: 1, fillingIds: [2], frostingId: null, weight: 1.25, format: 'redondo' });
   assert.equal((await service.send(1, 'não confirmo')).state, 'ready');
   assert.match((await service.send(1, 'confirmo')).message, /nenhuma encomenda foi criada/);
   assert.equal((await service.send(1, 'outra mensagem')).specification, undefined);
@@ -108,8 +120,7 @@ test('Ready survives questions, rejects extra selections and can be cancelled', 
   assert.equal(frosting.optional, true);
   await service.send(1, '', [1]);
   await service.send(1, '', '1');
-  await service.send(1, '', 'quadrado');
-  const ready = await service.send(1, '', 'cartão');
+  const ready = await service.send(1, '', 'quadrado');
   ready.draft.fillingIds?.push(99);
   const answer = await service.send(1, 'Posso fazer uma pergunta?');
   assert.equal(answer.state, 'answering');
@@ -129,7 +140,9 @@ test('empty and long text answers preserve the pending question', async () => {
   await service.send(1, '', '2');
   await assert.rejects(service.send(1, '', ' '));
   await assert.rejects(service.send(1, '', 'a'.repeat(51)));
-  assert.equal((await service.send(1, '', ' redondo ')).draft.format, 'redondo');
+  const ready = await service.send(1, '', ' redondo ');
+  assert.equal(ready.draft.format, 'redondo');
+  assert.equal(ready.state, 'ready');
+  assert.equal('paymentType' in ready.draft, false);
   await assert.rejects(service.send(1, '', ''));
-  assert.equal((await service.send(1, '', ' cartão ')).draft.paymentType, 'cartão');
 });

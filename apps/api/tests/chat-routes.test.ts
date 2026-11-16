@@ -64,8 +64,9 @@ test('HTTP chat keeps a draft across requests and reloads, isolated by authentic
   await post({ selection: [1] });
   await post({ selection: [] });
   await post({ selection: '1,5' });
-  await post({ selection: 'redondo' });
-  assert.equal((await post({ selection: 'cartão' })).body.state, 'ready');
+  const ready = await post({ selection: 'redondo' });
+  assert.equal(ready.body.state, 'ready');
+  assert.equal('paymentType' in ready.body.draft, false);
   assert.equal((await get()).body.draft.weight, 1.5);
   await post({ message: 'cancel' });
   assert.deepEqual((await get()).body.draft, {});

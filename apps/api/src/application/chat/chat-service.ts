@@ -7,7 +7,6 @@ export interface ChatDraft {
   frostingId?: number | null;
   weight?: number;
   format?: string;
-  paymentType?: string;
 }
 
 export type Specification = keyof ChatDraft;
@@ -32,12 +31,20 @@ export type ChatInterpretation = {
   message: string;
 };
 
-export type ChatInterpreter = (message: string, context: ChatContext) => Promise<ChatInterpretation>;
+export interface ChatInterpreterContext extends ChatContext {
+  catalog: {
+    flavours: { id: number; name: string }[];
+    fillings: { id: number; name: string }[];
+    frosting: { id: number; name: string }[];
+  };
+}
+
+export type ChatInterpreter = (message: string, context: ChatInterpreterContext) => Promise<ChatInterpretation>;
 type Answer = number | number[] | string;
 
 export class ChatInputError extends Error {}
 
-const specifications: Specification[] = ['flavourId', 'fillingIds', 'frostingId', 'weight', 'format', 'paymentType'];
+const specifications: Specification[] = ['flavourId', 'fillingIds', 'frostingId', 'weight', 'format'];
 
 const questions: Record<Specification, string> = {
   flavourId: 'Escolha o sabor do bolo.',
@@ -45,7 +52,6 @@ const questions: Record<Specification, string> = {
   frostingId: 'Escolha uma cobertura ou continue sem cobertura.',
   weight: 'Qual é o peso pretendido em quilogramas (kg)?',
   format: 'Qual é o formato pretendido?',
-  paymentType: 'Qual é o método de pagamento pretendido?',
 };
 
 export class ChatService {
@@ -116,7 +122,15 @@ export class ChatService {
       let assistantMessage = '';
 
       if (selection === undefined) {
-        const context: ChatContext = { state, draft: structuredClone(draft) };
+        const [flavours, fillings, frosting] = await Promise.all([
+          this.flavours.findAll(), this.fillings.findAll(), this.frosting.findAll(),
+        ]);
+        const options = (items: CatalogItem[]) => items.flatMap(item => item.id === null ? [] : [{ id: item.id, name: item.name }]);
+        const context: ChatInterpreterContext = {
+          state,
+          draft: structuredClone(draft),
+          catalog: { flavours: options(flavours), fillings: options(fillings), frosting: options(frosting) },
+        };
 
         if (state === 'questioning' && specification) {
           context.specification = specification;
@@ -237,11 +251,6 @@ export class ChatService {
 
     if (specification === 'format') {
       draft.format = answerText;
-      return;
-    }
-
-    if (specification === 'paymentType') {
-      draft.paymentType = answerText;
       return;
     }
 

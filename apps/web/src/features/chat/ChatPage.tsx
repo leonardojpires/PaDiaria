@@ -145,7 +145,6 @@ function Conversation() {
           <div><dt>Cobertura</dt><dd>{draft.frostingId === null ? 'Sem cobertura' : itemName(catalog.frosting, draft.frostingId)}</dd></div>
           <div><dt>Peso</dt><dd>{draft.weight === undefined ? 'Por indicar' : `${draft.weight.toLocaleString('pt-PT')} kg`}</dd></div>
           <div><dt>Formato</dt><dd>{draft.format ?? 'Por indicar'}</dd></div>
-          <div><dt>Método de pagamento</dt><dd>{draft.paymentType ?? 'Por indicar'}</dd></div>
         </dl>
         <p className="chat-hint">Esta é uma configuração. A confirmação não efetua pagamentos nem cria uma encomenda.</p>
         {conversation && conversation.state !== 'answering' && <button className="button button-secondary" disabled={disabled} onClick={() => void send('Quero cancelar a configuração do bolo.')}>Cancelar configuração</button>}

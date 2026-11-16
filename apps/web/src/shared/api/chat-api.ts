@@ -4,7 +4,6 @@ export interface ChatDraft {
   frostingId?: number | null;
   weight?: number;
   format?: string;
-  paymentType?: string;
 }
 
 export interface ChatReply {
