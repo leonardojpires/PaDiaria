@@ -1,5 +1,14 @@
 ﻿# Project work log
 
+## 2026-11-16 - Catalog domain for fillings, frosting, and flavours
+
+**Request:** Begin backend-first admin CRUD for fillings, frosting, and flavours by creating the domain layer only, using `docs/DATABASE.md` as the business/data reference.
+
+**Changes:** Added a shared `CatalogItem` domain entity with the modeled name and stock quantity, optional database id, and default stock of zero. It trims and validates names to 1–255 characters, validates positive signed MySQL `INT` ids, and enforces non-negative signed `INT` stock. Added distinct `Filling`, `Frosting`, and `Flavour` domain types. Added a generic CRUD repository contract and specific repository type aliases as domain-owned interfaces; no SQL or infrastructure dependency was introduced. No timestamps, unique-name rule, stock consumption policy, or soft-delete behavior was added because the database model does not define those as domain rules. Database foreign keys continue to restrict deletion of catalog items already referenced by orders.
+
+**Validation:** `npm run typecheck -w @padiaria/api` passed. `git diff --check` for the new domain files passed. No tests were added or run. No Prettier was used.
+
+**Next step:** After review, implement the application use cases for catalog CRUD in `apps/api` using these entities and repository contracts.
 ## 2026-11-16 - Reflect authentication state in the navbar
 
 **Request:** The navbar continued to show sign-in and account-creation actions after login and signup.
