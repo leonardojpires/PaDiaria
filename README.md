@@ -4,9 +4,9 @@ A bakery web application with a customer assistant and an administrative dashboa
 
 ## Current stage
 
-Dependencies and tooling are installed. The frontend has a minimal Portuguese placeholder. The backend has Express startup, validated configuration, a liveness endpoint, and a user domain. The application layer remains empty. See [user domain](docs/USER_DOMAIN.md) for the entity and repository contract.
+Dependencies and tooling are installed. The frontend has a minimal Portuguese placeholder. The backend has Express startup, validated configuration, a liveness endpoint, a user domain, and authentication application logic. See [user domain](docs/USER_DOMAIN.md) and [authentication](docs/AUTHENTICATION.md).
 
-The supplied ER model is translated into `database/schema.sql`. See [database structure](docs/DATABASE.md) for confirmed decisions and SQL details. Schema execution has not been verified in this session. JWT infrastructure is configured; authentication, authorization, and application workflows remain later steps. See [JWT setup](docs/JWT.md) for the secret configuration and token service.
+The supplied ER model is translated into `database/schema.sql`. See [database structure](docs/DATABASE.md) for confirmed decisions and SQL details. Schema execution has not been verified in this session. Registration, login, password hashing, and role authorization use cases are implemented; HTTP routes and cookie wiring remain later steps. See [JWT setup](docs/JWT.md).
 
 ## Stack
 

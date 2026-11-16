@@ -1,6 +1,6 @@
 # JWT setup
 
-JWT support lives in infrastructure. No application use cases, HTTP routes, middleware, refresh tokens, or permission rules are implemented in this step.
+JWT support lives in infrastructure and is consumed through an application interface by registration, login, and authorization use cases. HTTP routes, middleware, and refresh tokens are not implemented yet.
 
 ## Files
 

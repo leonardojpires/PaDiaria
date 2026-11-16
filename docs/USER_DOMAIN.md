@@ -16,7 +16,7 @@ The first authentication step consists of two files under `apps/api/src/domain/u
 
 The constructor expects an already-generated hash. It does not hash passwords or prove that the supplied string is a cryptographic hash. A future password service will generate and verify hashes; never pass plaintext into this entity. The database `password` column will map to `passwordHash` in the repository.
 
-The optional role is for trusted application code and reconstructing stored users. A future registration use case must choose `customer` itself rather than passing a client-supplied role. Role names alone do not grant permissions; authorization is a later step.
+The optional role is for trusted application code and reconstructing stored users. The registration use case always chooses `customer` rather than accepting a client-supplied role. Role names alone do not grant permissions; the authorization use case compares the current persisted role with an explicit allowed-role list.
 
 `created_at` and `updated_at` remain database-managed metadata. They are not included in the domain because no current behavior uses them.
 
@@ -24,7 +24,7 @@ The optional role is for trusted application code and reconstructing stored user
 
 `user-repository.ts` defines a small interface for finding a user by id/email and creating a user. Missing lookups return `null`; creation returns a user with its assigned id. The [MySQL implementation](USER_REPOSITORY.md) lives in infrastructure and maps duplicate-email errors from the database constraint.
 
-There are no Express, MySQL, JWT, or environment imports in the domain. Repository implementation and JWT helpers live outside it; registration/login use cases and password hashing remain later steps.
+There are no Express, MySQL, JWT, bcrypt, or environment imports in the domain. Repository, JWT, and bcrypt implementations live in infrastructure; registration and login orchestration lives in application.
 
 ## Verification
 

@@ -1,5 +1,17 @@
 # Project work log
 
+## 2026-11-16 — Authentication application logic
+
+**Request:** Implement registration, login, bcrypt password hashing, and role authorization while preserving layered architecture and keeping the design simple.
+
+**Research and decisions:** Current NIST guidance requires at least 15 characters for a password used as a single authentication factor and advises against composition rules. OWASP recommends bcrypt cost 10 or higher and documents bcrypt's 72-byte input limit. The implementation therefore uses a 15-character minimum, a 72 UTF-8 byte maximum, no character-class rules, and bcrypt cost 12. Login uses a generic credentials error and performs a bcrypt comparison with a fixed dummy hash when the email is unknown to reduce user-enumeration timing differences.
+
+**Changes:** Added application DTOs, password/token interfaces, password policy, and `RegisterUser`, `LoginUser`, and `AuthorizeUser` use cases. Added a bcrypt infrastructure adapter. Registration always creates a customer; login returns only a safe user DTO and token; authorization verifies the token, reloads the user, and checks the current stored role against an explicit allowed-role list. Installed `bcrypt` and its TypeScript declarations. No routes, controllers, cookie wiring, schema changes, or application code outside `apps/api` were added.
+
+**Validation:** API typechecking and build passed. All 26 backend tests passed, including registration, login, generic failure behavior, role authorization, password-policy boundaries, and real bcrypt hashing/comparison. The initial sandboxed test run could not spawn Node test workers (`EPERM`); the same test command passed with approved worker-process access. `npm audit --omit=dev` reported zero known runtime vulnerabilities. No Prettier command was used.
+
+**Remaining:** Presentation integration must put tokens into the existing HttpOnly cookie rather than JSON. Request validation, CSRF handling, login throttling, the specified five-attempt account lockout, and live MySQL integration remain separate steps.
+
 ## 2026-11-15 — MySQL user repository
 
 **Request:** Implement user persistence in infrastructure, keeping all application and business-rule code inside `apps/api`, outside the root `/database` directory.
