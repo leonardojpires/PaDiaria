@@ -1,5 +1,16 @@
 ﻿# Project work log
 
+## 2026-11-16 - Catalog CRUD application logic
+
+**Request:** Add application logic for the filling, frosting, and flavour CRUD while preserving backend-first and layered development.
+
+**Changes:** Added `CatalogItemService<T>` as the shared application workflow over the domain repository interface. It provides list, get-by-id, create, update, and delete operations and constructs the correct domain type through an injected constructor. Domain constructors remain responsible for name and stock validation. Get, update, and delete report a missing catalog item; create defaults stock to zero through the domain entity. Updates replace the supplied name and stock quantity. No HTTP, MySQL, or role-checking logic was added here.
+
+**Authorization decision:** The owner confirmed that both `staff` and `admin` can manage catalog items. Enforce these roles when implementing the HTTP presentation routes, using the existing authorization use case.
+
+**Validation:** `npm run typecheck -w @padiaria/api` and `git diff --check` for the application file passed. No tests were run and no Prettier was used.
+
+**Next step:** Implement the HTTP routes/controllers and compose the three catalog services with their MySQL repositories, applying the `staff` and `admin` role restriction.
 ## 2026-11-16 - MySQL catalog repositories
 
 **Request:** Implement the catalog infrastructure layer and repository logic for fillings, frosting, and flavours, following the existing database rules.
