@@ -390,3 +390,11 @@
 **Changes:** Added `apps/api/src/domain/orders/order.ts` with an `Order` entity and props type. It represents the user, required flavour, optional frosting, filling IDs, decimal weight/price, payment type, format, and status (defaulting to `pending`). It validates positive signed-INT references, unique filling IDs, DECIMAL precision/scale and documented nonnegative/positive constraints, and VARCHAR(50) lengths. Payment type, format, and status remain free-form because the database documentation does not define allowed values. No repositories, application logic, persistence, or HTTP behavior were added.
 
 **Validation:** API TypeScript typecheck and `git diff --check` passed. No tests were run.
+
+## 2026-11-16 - Add Order repository and MySQL persistence
+
+**Request:** Implement the Order infrastructure and repository after the Order domain step.
+
+**Changes:** Added the `OrderRepository` interface and `MysqlOrderRepository`. The repository maps MySQL rows and `order_fillings` into the Order domain, supports lookup by ID and customer, and persists create/update order data. Create/update use a transaction so changes to the order and its filling links are atomic. Delete issues a direct order delete and leaves foreign-key behavior to the schema; it does not silently remove join rows. The repository accepts a pool-like dependency for consistency with other MySQL repositories.
+
+**Validation:** API typecheck and `git diff --check` passed. The initial typecheck caught a readonly/mutable filling ID mismatch in entity reconstruction; it was fixed by copying the IDs. No tests or live database checks were run.
