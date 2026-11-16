@@ -1,14 +1,12 @@
 import { Route, Routes } from 'react-router-dom';
 import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from '../features/auth/AuthPages';
-import { useAuth } from '../features/auth/AuthContext';
+import { ChatPage } from '../features/chat/ChatPage';
 import { AdminDashboardRoute } from '../features/admin/AdminDashboardRoute';
 import { LandingPage } from '../features/home/LandingPage';
 import { NotFoundPage } from '../features/shared/NotFoundPage';
 import { AppShell } from '../shared/layout/AppShell';
 
 export function AppRouter() {
-  const auth = useAuth();
-
   return <Routes>
     <Route element={<AppShell />}>
       <Route index element={<LandingPage />} />
@@ -18,6 +16,7 @@ export function AppRouter() {
       <Route path="repor-palavra-passe" element={<ResetPasswordPage />} />
       <Route path="verificar-email" element={<VerifyEmailPage />} />
       <Route path="conta" element={<AccountPage />} />
+      <Route path="assistente" element={<ChatPage />} />
       <Route path="painel" element={<AdminDashboardRoute />} />
       <Route path="*" element={<NotFoundPage />} />
     </Route>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 
 const steps = [
   ['01', 'Conte-nos a sua ideia', 'Diga-nos para que ocasião é o bolo e como gostava que fosse.'],
@@ -7,13 +8,15 @@ const steps = [
 ];
 
 export function LandingPage() {
+  const { user } = useAuth();
+
   return <main>
     <section className="hero-section">
       <div className="hero-copy">
         <p className="eyebrow"><span aria-hidden="true">✳</span> Um bolo com a sua história</p>
         <h1>Há sempre um motivo para <em>juntar à mesa.</em></h1>
         <p className="hero-description">Diga-nos o que está a celebrar. Nós ajudamos a imaginar o bolo; a nossa padaria trata do resto, com todo o cuidado.</p>
-        <div className="hero-actions"><Link className="button button-primary" to="/criar-conta">Começar a minha encomenda <span aria-hidden="true">→</span></Link><Link className="text-link" to="/entrar">Já tenho conta <span aria-hidden="true">↗</span></Link></div>
+        <div className="hero-actions"><Link className="button button-primary" to={user ? "/assistente" : "/criar-conta"}>Começar a minha encomenda <span aria-hidden="true">→</span></Link><Link className="text-link" to="/entrar">Já tenho conta <span aria-hidden="true">↗</span></Link></div>
         <p className="hero-footnote"><span aria-hidden="true">✳</span> Feito à medida, para partilhar.</p>
       </div>
       <div className="cake-scene" role="img" aria-label="Ilustração de um bolo de celebração com velas">
@@ -27,6 +30,6 @@ export function LandingPage() {
       <div className="section-heading"><p className="eyebrow">Simples como deve ser</p><h2 id="steps-title">Da primeira ideia ao<br className="mobile-only" /> primeiro pedaço.</h2></div>
       <div className="steps-grid">{steps.map(([number, title, text]) => <article className="step-card" key={number}><span className="step-number">{number}</span><h3>{title}</h3><p>{text}</p></article>)}</div>
     </section>
-    <section className="closing-section"><p>As melhores celebrações começam com uma boa conversa.</p><Link to="/criar-conta">Vamos conversar? <span aria-hidden="true">→</span></Link></section>
+    <section className="closing-section"><p>As melhores celebrações começam com uma boa conversa.</p><Link to={user ? "/assistente" : "/criar-conta"}>Vamos conversar? <span aria-hidden="true">→</span></Link></section>
   </main>;
 }

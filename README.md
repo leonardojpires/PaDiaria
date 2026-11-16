@@ -37,7 +37,9 @@ Use Node.js 24 or newer and npm 11 or newer. Run `npm ci` from the repository ro
 
 API defaults are `HOST=127.0.0.1`, `PORT=3000`, and `NODE_ENV=development`. To override them, copy `apps/api/.env.example` to `apps/api/.env` and edit it. Run commands through npm workspaces so dotenv loads the file from `apps/api`.
 
-`GET http://127.0.0.1:3000/api/health` returns `{"status":"ok"}`. This checks HTTP liveness only, not database connectivity. There is no frontend API integration yet.
+`GET http://127.0.0.1:3000/api/health` returns `{"status":"ok"}`. This checks HTTP liveness only, not database connectivity. The frontend uses the Vite `/api` proxy for authenticated requests.
+
+The cake assistant is available at `/assistente` after sign-in. Set `GROQ_API_KEY` and `GROQ_MODEL` in `apps/api/.env` to enable chat messages. See [chat setup and behavior](docs/CHAT.md). Confirmation does not create an order or process a payment.
 
 ## Database configuration
 

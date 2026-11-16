@@ -109,5 +109,5 @@ export function AccountPage() {
       setError(cause instanceof Error ? cause.message : 'Não foi possível terminar sessão.');
     }
   }
-  return <AuthCard aside="Bom ter-vos por cá."><p className="auth-kicker">A sua conta</p><h1>Olá, {user.name.split(' ')[0]}.</h1><p className="auth-intro">{user.email}</p><p className="coming-soon">Em breve poderá criar e acompanhar as suas encomendas por aqui.</p><Message text={error} /><button className="button button-secondary full-width" onClick={() => void submitLogout()}>Terminar sessão</button></AuthCard>;
+  return <AuthCard aside="Bom ter-vos por cá."><p className="auth-kicker">A sua conta</p><h1>Olá, {user.name.split(' ')[0]}.</h1><p className="auth-intro">{user.email}</p><p className="auth-intro">Converse com o assistente e escolha os detalhes do seu bolo.</p><Link className="button button-primary full-width" to="/assistente">Configurar o meu bolo</Link><Message text={error} /><button className="button button-secondary full-width" onClick={() => void submitLogout()}>Terminar sessão</button></AuthCard>;
 }

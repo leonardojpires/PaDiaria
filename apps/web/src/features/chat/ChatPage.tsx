@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { chatApi } from '../../shared/api/chat-api';
+import type { ChatReply } from '../../shared/api/chat-api';
+import { catalogApi } from '../../shared/api/catalog-api';
+import type { CatalogItem } from '../../shared/api/catalog-api';
+import { ChatQuestion } from './ChatQuestion';
+
+interface Message { author: 'user' | 'assistant'; text: string }
+interface Catalog { flavours: CatalogItem[]; fillings: CatalogItem[]; frosting: CatalogItem[] }
+
+export function ChatPage() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) return <p className="page-loading" role="status">A preparar o assistente…</p>;
+  if (!user) return <Navigate to="/entrar" replace />;
+
+  return <Conversation key={user.id} />;
+}
+
+function Conversation() {
+  const [conversation, setConversation] = useState<ChatReply | null>(null);
+  const [catalog, setCatalog] = useState<Catalog>({ flavours: [], fillings: [], frosting: [] });
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [messageText, setMessageText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  const messageList = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+
+    Promise.all([chatApi.current(), catalogApi.list('flavours'), catalogApi.list('fillings'), catalogApi.list('frosting')])
+      .then(([current, flavours, fillings, frosting]) => {
+        if (!active) return;
+        setConversation(current);
+        setCatalog({ flavours, fillings, frosting });
+        setMessages(previous => previous.length ? previous : [{ author: 'assistant', text: current.message }]);
+      })
+      .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar a conversa.'); })
+      .finally(() => { if (active) setLoading(false); });
+
+    return () => { active = false; };
+  }, [reload]);
+
+  useEffect(() => {
+    const list = messageList.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [messages, busy]);
+
+  async function send(message: string, selection?: number[] | string, label = message): Promise<boolean> {
+    if (busy || loading) return false;
+    setBusy(true);
+    setError('');
+
+    try {
+      const reply = await chatApi.send(message, selection);
+      setMessages(previous => [...previous, { author: 'user', text: label }, { author: 'assistant', text: reply.message }]);
+      setConversation(reply);
+
+      // A plain-text reply may interrupt a cake question. Restore its controls from the server.
+      if (reply.state === 'answering') {
+        try {
+          setConversation(await chatApi.current());
+        } catch {
+          setConversation(null);
+          setError('A resposta foi recebida, mas não foi possível atualizar o rascunho. Recarregue a conversa.');
+        }
+      }
+
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível enviar a mensagem.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!messageText.trim()) return;
+    if (await send(messageText.trim())) setMessageText('');
+  }
+
+  function itemName(items: CatalogItem[], id: number | undefined) {
+    if (id === undefined) return 'Por escolher';
+    return items.find(item => item.id === id)?.name ?? 'Artigo indisponível';
+  }
+
+  const draft = conversation?.draft ?? {};
+  const disabled = busy || loading || !conversation;
+
+  return <main className="chat-page">
+    <header className="chat-heading">
+      <p className="eyebrow">O seu bolo começa aqui</p>
+      <h1>Vamos dar forma à sua ideia.</h1>
+      <p>Esclareça dúvidas ou escolha os detalhes do seu bolo, um de cada vez.</p>
+    </header>
+
+    <div className="chat-layout">
+      <section className="chat-panel" aria-label="Conversa com o assistente">
+        <div className="chat-panel-heading"><span className="brand-icon" aria-hidden="true">p</span><div><strong>Assistente PaDiaria</strong><p>Ao seu lado, em cada escolha.</p></div></div>
+        <div className="chat-messages" role="log" aria-label="Mensagens" aria-live="polite" ref={messageList}>
+          {messages.map((message, index) => <div className={`chat-message chat-message-${message.author}`} key={index}>
+            <span>{message.author === 'user' ? 'Você' : 'PaDiaria'}</span><p>{message.text}</p>
+          </div>)}
+          {(loading || busy) && <p className="chat-hint" role="status">{loading ? 'A carregar a conversa…' : 'A preparar a resposta…'}</p>}
+        </div>
+
+        {error && <div className="chat-error"><p className="form-message error-message" role="alert">{error}</p>
+          <button className="button button-secondary" disabled={busy || loading} onClick={() => setReload(value => value + 1)}>Recarregar conversa</button>
+        </div>}
+
+        {!loading && conversation?.state === 'answering' && <div className="chat-actions">
+          <button className="button button-primary" disabled={disabled} onClick={() => void send('Quero começar a configurar um bolo.')}>Configurar o meu bolo</button>
+        </div>}
+
+        {!loading && conversation?.state === 'questioning' && <ChatQuestion key={`${conversation.specification}-${reload}`} question={conversation} busy={busy}
+          onAnswer={(answer, label) => send('', answer, label)} />}
+
+        {!loading && conversation?.state === 'ready' && <div className="chat-actions">
+          <p>Reveja o resumo e confirme as suas escolhas.</p>
+          <button className="button button-primary" disabled={disabled} onClick={() => void send('Confirmo as especificações do bolo.')}>Confirmar especificações</button>
+        </div>}
+
+        <form className="chat-composer" onSubmit={submitMessage}>
+          <label className="field" htmlFor="chat-message">Tem uma pergunta?</label>
+          <div><input id="chat-message" value={messageText} onChange={event => setMessageText(event.target.value)} maxLength={2000} disabled={disabled} placeholder="Escreva a sua mensagem…" required />
+            <button className="button button-primary" disabled={disabled || !messageText.trim()}>Enviar</button></div>
+        </form>
+      </section>
+
+      <aside className="chat-summary" aria-labelledby="draft-heading">
+        <p className="eyebrow">As suas escolhas</p><h2 id="draft-heading">O seu bolo, até agora</h2>
+        <dl>
+          <div><dt>Sabor</dt><dd>{itemName(catalog.flavours, draft.flavourId)}</dd></div>
+          <div><dt>Recheios</dt><dd>{draft.fillingIds?.map(id => itemName(catalog.fillings, id)).join(', ') || 'Por escolher'}</dd></div>
+          <div><dt>Cobertura</dt><dd>{draft.frostingId === null ? 'Sem cobertura' : itemName(catalog.frosting, draft.frostingId)}</dd></div>
+          <div><dt>Peso</dt><dd>{draft.weight === undefined ? 'Por indicar' : `${draft.weight.toLocaleString('pt-PT')} kg`}</dd></div>
+          <div><dt>Formato</dt><dd>{draft.format ?? 'Por indicar'}</dd></div>
+          <div><dt>Método de pagamento</dt><dd>{draft.paymentType ?? 'Por indicar'}</dd></div>
+        </dl>
+        <p className="chat-hint">Esta é uma configuração. A confirmação não efetua pagamentos nem cria uma encomenda.</p>
+        {conversation && conversation.state !== 'answering' && <button className="button button-secondary" disabled={disabled} onClick={() => void send('Quero cancelar a configuração do bolo.')}>Cancelar configuração</button>}
+      </aside>
+    </div>
+  </main>;
+}
