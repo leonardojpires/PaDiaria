@@ -1,6 +1,39 @@
-# Project work log
+﻿# Project work log
 
-## 2026-11-16 — Authentication presentation layer
+## 2026-11-16 - Reflect authentication state in the navbar
+
+**Request:** The navbar continued to show sign-in and account-creation actions after login and signup.
+
+**Changes:** Updated `AppShell` to consume `useAuth` and conditionally render account and sign-out actions for an authenticated user, otherwise showing sign-in and registration. Navbar sign-out calls the shared context action, closes the mobile menu, and navigates home. Kept the application shell mounted while the initial `/me` request is pending so the navbar can update as soon as the shared state resolves. Added logout error feedback on the account screen.
+
+**Validation:** Frontend typecheck and production build passed. No live API/browser test was run.
+## 2026-11-16 - Shared authentication context and password minimum adjustment
+
+**Request:** Reduce the password minimum, keep users signed in after signup, and use React context to coordinate authentication UI state.
+
+**Changes:** Reduced the backend password policy and frontend registration/reset form minimum from 15 to 12 characters; the 72-byte bcrypt input limit remains unchanged. Added `AuthProvider` and `useAuth` to own initial session lookup, current user, login, registration, and logout. Wrapped the router in the provider and updated auth pages to use context actions. Successful registration now sets the returned user in shared state immediately; the API response also sets the existing HttpOnly cookie, so refreshes can restore the session through `/me`. Updated authentication documentation to the 12-character minimum.
+
+**Validation:** Frontend and API typechecks passed; frontend production build passed. API tests could not run because the sandbox blocks Node test-runner worker creation with `spawn EPERM`, including with concurrency set to one. No Prettier was run.
+
+**Outstanding items:** None for the requested scope.
+## 2026-11-16 - Landing page and authentication frontend completion
+
+**Request:** Complete the frontend scope with a simple landing page, consistent colors, mobile-first responsive and accessible layout, navigation, and authentication screens. Recovery and email verification were requested as UI-only because the backend has no corresponding endpoints.
+
+**Changes:** Replaced the stale router import of the deleted `App.tsx` with real page routes and restored session lookup through `/api/auth/me`. Added a Portuguese landing page with a CSS cake illustration and a three-step explanation, responsive collapsible navigation, shared footer, and not-found page. Login and registration use the existing API adapter with cookie credentials; the UI never reads the HttpOnly token. Added account/logout screen. Added password recovery, password reset, and email verification screens that clearly say they are not connected; reset password only checks matching values in the browser and does not submit or change an account. Updated page title, description, document language, visible UI copy, focus handling, skip link, form labels, status/error announcements, and reduced-motion behavior. Used the Vite purple accent with warm neutral surfaces and responsive CSS breakpoints.
+
+**Validation:** Frontend TypeScript check and production build passed. No browser rendering or live API integration has been verified. No Prettier was run.
+
+**Outstanding items:** Recovery, reset, and email verification need backend endpoints and product rules before they can become functional. Landing-page order CTA currently directs customers to create an account because an order workflow is not implemented yet.
+## 2026-11-16 â€” Portuguese authentication frontend and API client
+
+**Request:** Build the frontend with the Vite starter palette, a natural visual style, mobile-first responsiveness, and an API gateway/client.
+
+**Changes:** Replaced the placeholder with a Portuguese PaDiaria welcome and authentication screen for registration/login, plus a signed-in state and logout. Added responsive form layout, accessible labels/status/error messages, reduced-motion handling, and the Vite purple accent on a light neutral background. Added a typed auth API client for register/login/logout/current-user requests using `credentials: 'include'`; the JWT remains browser-managed in an HttpOnly cookie. Added the Vite `/api` proxy to port 3000.
+
+**Validation:** Frontend TypeScript check and production build passed. A live browser/API integration check was not performed because it requires configured JWT and MySQL settings and the schema to be applied. No Prettier was used.
+
+## 2026-11-16 â€” Authentication presentation layer
 
 **Request:** Implement the HTTP presentation layer and routes for the existing authentication use cases.
 
@@ -10,7 +43,7 @@
 
 **Remaining:** Role-protected business routes can call the existing authorization use case. The existing five-failed-attempt lockout requirement still needs a persistence design. CSRF protection and browser credentialed requests should be addressed before frontend integration/deployment. Live MySQL route integration was not run.
 
-## 2026-11-16 — Authentication application logic
+## 2026-11-16 â€” Authentication application logic
 
 **Request:** Implement registration, login, bcrypt password hashing, and role authorization while preserving layered architecture and keeping the design simple.
 
@@ -22,7 +55,7 @@
 
 **Remaining:** Presentation integration must put tokens into the existing HttpOnly cookie rather than JSON. Request validation, CSRF handling, login throttling, the specified five-attempt account lockout, and live MySQL integration remain separate steps.
 
-## 2026-11-15 — MySQL user repository
+## 2026-11-15 â€” MySQL user repository
 
 **Request:** Implement user persistence in infrastructure, keeping all application and business-rule code inside `apps/api`, outside the root `/database` directory.
 
@@ -32,7 +65,7 @@
 
 **Validation:** API typecheck and build passed. All 19 backend tests passed, including six new repository tests using an injected fake SQL executor. These cover mapping, absent records, normalized email lookup, safe parameter binding, generated ids without mutation, duplicate-email handling, and failure propagation. Live MySQL integration remains unverified. No Prettier or new dependencies were used.
 
-## 2026-11-15 — HttpOnly JWT cookies
+## 2026-11-15 â€” HttpOnly JWT cookies
 
 **Request:** Store JWTs in HttpOnly cookies.
 
@@ -42,7 +75,7 @@
 
 **Validation:** All 13 backend tests passed, including three HTTP tests of cookie headers, local HTTP behavior, and clearing. API typechecking and build passed. No Prettier was used.
 
-## 2026-11-15 — JWT infrastructure setup
+## 2026-11-15 â€” JWT infrastructure setup
 
 **Request:** Install and configure JWT without creating application logic. Keep implementation simple and do not use Prettier.
 
@@ -52,7 +85,7 @@
 
 **Validation:** All 10 backend tests passed (five user-domain and five JWT tests). API typechecking and build passed. npm reported zero known vulnerabilities during installation. Consulted the library's official documentation linked in `docs/JWT.md`. No Prettier commands were run. No routes, middleware, application logic, hashing, refresh flows, or database changes were added.
 
-## 2026-11-15 — User domain
+## 2026-11-15 â€” User domain
 
 **Request:** Start authentication work with the user domain only, keeping implementation simple. JWT will be used in a later step. Do not use Prettier.
 
@@ -62,7 +95,7 @@
 
 **Validation:** All five domain tests passed, covering normal and invalid inputs and password-hash serialization behavior. API typechecking and build passed. No Prettier command was run.
 
-## 2026-11-15 — Connect SQL files to database configuration
+## 2026-11-15 â€” Connect SQL files to database configuration
 
 **Request:** Link SQL execution to the configured database instead of requiring manual target selection.
 
@@ -72,7 +105,7 @@
 
 **Limits:** This command requires an existing database and MySQL account. It is not a migration runner. DDL can be partially applied on failure, and trusted SQL containing `USE` or qualified names can override the default database selection.
 
-## 2026-11-15 — Structure the database from the ER model
+## 2026-11-15 â€” Structure the database from the ER model
 
 **Request:** Begin database structuring using the owner's six-table ER diagram.
 
@@ -84,7 +117,7 @@
 
 **Validation:** Reviewed all six table definitions against the diagram and confirmed answers, including matching foreign-key types, creation order, and nullable frosting. Consulted official MySQL foreign-key and CHECK documentation linked in `docs/DATABASE.md`. No MySQL CLI was found, and the Docker engine was unavailable, so SQL execution and constraint integration tests remain pending. Application tests were not rerun because no application code changed.
 
-## 2026-11-15 — Run both development servers with watch mode
+## 2026-11-15 â€” Run both development servers with watch mode
 
 **Request:** Automatically refresh both servers during development.
 
@@ -92,7 +125,7 @@
 
 **Validation:** Confirmed the installed tsx CLI supports `watch --include`. The default ports were occupied by existing servers, so verified both commands on temporary ports 3199 and 5199 without stopping existing processes. The API health request and frontend HTTP request succeeded. Touching the backend entry file triggered a logged tsx restart and successful startup. Browser-side hot module replacement was not visually tested. Stopped the temporary servers afterward. An initial temporary launch used an incorrect internal concurrently path; rerunning through its installed command shim succeeded.
 
-## 2026-11-15 — Database connection configuration
+## 2026-11-15 â€” Database connection configuration
 
 **Request:** Add database configuration without migrations or seeds, keeping the code simple.
 
@@ -102,7 +135,7 @@
 
 **Validation:** Backend typechecking and build passed. A temporary check confirmed seven invalid database configuration cases are rejected and that the pool can be created and closed without opening a connection. A real MySQL connection was not verified because no configured instance was supplied.
 
-## 2026-11-15 — Keep code simple
+## 2026-11-15 â€” Keep code simple
 
 **Request:** Use simple working code while preserving scalability and maintainability.
 
@@ -112,7 +145,7 @@
 
 **Validation:** Backend typechecking and build passed. Formatted the changed files. No new dependencies or tests were added for this small removal.
 
-## 2026-11-15 — Remove Zod
+## 2026-11-15 â€” Remove Zod
 
 **Request:** Remove Zod to keep configuration easy to understand.
 
@@ -122,7 +155,7 @@
 
 > Current stage: minimal backend startup and configuration are authorized and implemented. Database implementation and business logic still await the owner's ER model. Earlier entries describe historical work.
 
-## 2026-11-15 — Minimal backend bootstrapping
+## 2026-11-15 â€” Minimal backend bootstrapping
 
 **Request:** Begin bootstrapping and configuration, keeping the implementation simple and communication direct.
 
@@ -136,7 +169,7 @@
 
 **Verification adjustment:** The first smoke-check assertion was affected by PowerShell's pipe encoding of the Portuguese expected text. Repeated the check using a Unicode escape in the assertion; all checks passed. The API response itself was correct.
 
-## 2026-11-15 — Reduce backend to empty structure
+## 2026-11-15 â€” Reduce backend to empty structure
 
 **Request:** Remove premature specifications and all initial backend TypeScript files. Wait for the owner's ER model and structure the database before implementing business rules or application logic.
 
@@ -150,7 +183,7 @@
 
 **Next step:** Receive the owner's ER model and database specifications. No business logic will be introduced ahead of that work.
 
-## 2026-11-15 — Establish working agreement
+## 2026-11-15 â€” Establish working agreement
 
 **Request:** Preserve the owner's requirement to develop the project gradually, follow best practices, retain human supervision, and document each meaningful step in detail.
 
@@ -164,7 +197,7 @@
 
 **Next step:** Begin project kickoff with the owner to establish purpose, users, requirements, and initial scope.
 
-## 2026-11-15 — Record project language rule
+## 2026-11-15 â€” Record project language rule
 
 **Request:** Prompts will be in English, but Portuguese is the project's main language and all content presented in the UI must be in Portuguese.
 
@@ -174,7 +207,7 @@
 
 **Outstanding items:** The regional variant of Portuguese has not yet been specified; this can be established when defining UI copy during kickoff.
 
-## 2026-11-15 — Scaffold PaDiaria
+## 2026-11-15 â€” Scaffold PaDiaria
 
 **Request:** Install the initial dependencies and establish the folder structure for a React/Tailwind/TypeScript frontend, a Node.js/Express/TypeScript backend, and MySQL without an ORM, using domain-driven design and layered architecture.
 

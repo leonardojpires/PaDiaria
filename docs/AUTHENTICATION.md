@@ -1,4 +1,4 @@
-# Authentication application logic
+﻿# Authentication application logic
 
 Authentication use cases live in `apps/api/src/application/auth`. They depend on interfaces and receive implementations through constructor injection.
 
@@ -12,7 +12,7 @@ The application result contains a safe user DTO and the JWT. It never contains t
 
 ## Password policy
 
-Registration requires at least 15 characters. It does not require uppercase letters, numbers, or symbols. Passwords are limited to 72 UTF-8 bytes because bcrypt ignores input beyond that boundary. Bcrypt uses cost 12 and generates a unique salt automatically.
+Registration requires at least 12 characters. It does not require uppercase letters, numbers, or symbols. Passwords are limited to 72 UTF-8 bytes because bcrypt ignores input beyond that boundary. Bcrypt uses cost 12 and generates a unique salt automatically.
 
 These choices follow current [NIST password guidance](https://pages.nist.gov/800-63-4/sp800-63b.html), the [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), and the [bcrypt implementation documentation](https://github.com/kelektiv/node.bcrypt.js/).
 
@@ -26,6 +26,8 @@ These choices follow current [NIST password guidance](https://pages.nist.gov/800
 Role authorization uses the three roles defined in the database model: `customer`, `staff`, and `admin`. There is no implicit hierarchy. Each protected action will explicitly state which roles it accepts.
 
 ## HTTP routes
+
+The React client calls these routes with `credentials: 'include'`. The browser stores the HttpOnly cookie; client code never reads or stores the JWT.
 
 The presentation layer exposes:
 

@@ -79,11 +79,12 @@ test('registration hashes the password, forces customer role, saves the user, an
   assert.equal('passwordHash' in result.user, false);
 });
 
-test('registration enforces the password length and bcrypt byte limit before hashing', async () => {
+test('registration enforces the 12-character minimum and bcrypt byte limit before hashing', async () => {
   const deps = dependencies();
   const register = new RegisterUser(deps.users, deps.passwords, deps.tokens);
 
-  await assert.rejects(register.execute({ name: 'Ana', email: 'ana@example.com', password: 'short' }), /15 caracteres/);
+  await assert.rejects(register.execute({ name: 'Ana', email: 'ana@example.com', password: 'short' }), /12 caracteres/);
+  await assert.doesNotReject(register.execute({ name: 'Ana', email: 'ana@example.com', password: 'twelve chars' }));
   await assert.rejects(
     register.execute({ name: 'Ana', email: 'ana@example.com', password: '🔐'.repeat(19) }),
     /72 bytes/,

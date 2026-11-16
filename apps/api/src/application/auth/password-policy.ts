@@ -1,4 +1,4 @@
-const MIN_PASSWORD_LENGTH = 15;
+const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_BYTES = 72;
 
 export function validatePassword(password: string): void {

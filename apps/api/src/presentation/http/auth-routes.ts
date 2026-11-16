@@ -36,14 +36,17 @@ export function createAuthRouter(dependencies: AuthDependencies): Router {
 
   router.post('/register', async (request: Request, response: Response) => {
     const body: unknown = request.body;
+
     if (!isRecord(body) || typeof body.name !== 'string' || typeof body.email !== 'string' || typeof body.password !== 'string') {
       response.status(400).json({ message: 'Nome, e-mail e palavra-passe são obrigatórios.' });
       return;
     }
+
     if (body.phone !== undefined && body.phone !== null && typeof body.phone !== 'string') {
       response.status(400).json({ message: 'O telefone é inválido.' });
       return;
     }
+
     if (body.address !== undefined && body.address !== null && typeof body.address !== 'string') {
       response.status(400).json({ message: 'A morada é inválida.' });
       return;
@@ -57,6 +60,7 @@ export function createAuthRouter(dependencies: AuthDependencies): Router {
         phone: body.phone as string | null,
         address: body.address as string | null,
       });
+
       authCookie.set(response, result.token);
       response.status(201).json({ user: publicUser(result.user) });
     } catch (error) {
@@ -75,6 +79,7 @@ export function createAuthRouter(dependencies: AuthDependencies): Router {
 
   router.post('/login', async (request: Request, response: Response) => {
     const body: unknown = request.body;
+
     if (!isRecord(body) || typeof body.email !== 'string' || typeof body.password !== 'string') {
       response.status(400).json({ message: 'E-mail e palavra-passe são obrigatórios.' });
       return;
@@ -89,6 +94,7 @@ export function createAuthRouter(dependencies: AuthDependencies): Router {
         response.status(401).json({ message: error.message });
         return;
       }
+
       console.error('Login failed:', error instanceof Error ? error.message : 'Unknown error');
       response.status(500).json({ message: 'Ocorreu um erro interno.' });
     }
@@ -105,15 +111,18 @@ export function createAuthRouter(dependencies: AuthDependencies): Router {
       response.status(401).json({ message: 'Utilizador não autenticado.' });
       return;
     }
+
     try {
       const user = await authorizeUser.execute(token, ['customer', 'staff', 'admin']);
       response.json({ user: publicUser(user) });
     } catch (error) {
       authCookie.clear(response);
+
       if (error instanceof Error && error.message === 'Utilizador não autenticado.') {
         response.status(401).json({ message: error.message });
         return;
       }
+      
       response.status(401).json({ message: 'Token inválido ou expirado.' });
     }
   });

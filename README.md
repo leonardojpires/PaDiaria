@@ -4,9 +4,9 @@ A bakery web application with a customer assistant and an administrative dashboa
 
 ## Current stage
 
-Dependencies and tooling are installed. The frontend has a minimal Portuguese placeholder. The backend has Express startup, validated configuration, a liveness endpoint, a user domain, and authentication application logic. See [user domain](docs/USER_DOMAIN.md) and [authentication](docs/AUTHENTICATION.md).
+Dependencies and tooling are installed. The frontend provides a Portuguese customer welcome and authentication screen. The backend has Express startup, validated configuration, a liveness endpoint, a user domain, and authentication application logic. See [user domain](docs/USER_DOMAIN.md) and [authentication](docs/AUTHENTICATION.md).
 
-The supplied ER model is translated into `database/schema.sql`. See [database structure](docs/DATABASE.md) for confirmed decisions and SQL details. Schema execution has not been verified in this session. Registration, login, password hashing, and role authorization use cases are implemented; HTTP routes and cookie wiring remain later steps. See [JWT setup](docs/JWT.md).
+The supplied ER model is translated into `database/schema.sql`. See [database structure](docs/DATABASE.md) for confirmed decisions and SQL details. Registration, login, password hashing, role authorization, and their HTTP routes are implemented. Configure JWT and MySQL in `apps/api/.env`, apply the schema, then run `npm run dev` for frontend and API development.
 
 ## Stack
 
