@@ -25,6 +25,19 @@ These choices follow current [NIST password guidance](https://pages.nist.gov/800
 
 Role authorization uses the three roles defined in the database model: `customer`, `staff`, and `admin`. There is no implicit hierarchy. Each protected action will explicitly state which roles it accepts.
 
-## Remaining integration
+## HTTP routes
 
-HTTP request validation, controllers/routes, cookie setting, cookie reading, CSRF handling, login throttling/account lockout, and live MySQL integration remain separate work. The current system requirement for lockout after five failed attempts needs persistence/state design before it can be implemented correctly.
+The presentation layer exposes:
+
+| Route | Behavior |
+| --- | --- |
+| `POST /api/auth/register` | Validates request shape, registers a customer, sets the HttpOnly cookie, and returns a safe user DTO (`201`). |
+| `POST /api/auth/login` | Validates request shape, authenticates, sets the HttpOnly cookie, and returns a safe user DTO (`200`). Invalid credentials return the same `401` response. |
+| `POST /api/auth/logout` | Clears the auth cookie (`204`). |
+| `GET /api/auth/me` | Reads the token from the cookie, verifies the current user, and returns a safe user DTO. |
+
+Bad request shapes return Portuguese `400` errors. Duplicate registration returns `409`; server failures return a generic `500`. Request bodies are limited to 20 KB. Routes do not accept a role during registration and never return the JWT in JSON.
+
+## Remaining work
+
+Role protected business routes can call `AuthorizeUser` with their allowed roles. CSRF protection and credentialed frontend requests need to be addressed when deploying or integrating the frontend. The current system requirement for lockout after five failed attempts needs persistence/state design before it can be implemented correctly. Live MySQL integration is also outstanding.

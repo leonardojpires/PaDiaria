@@ -1,7 +1,7 @@
 import { env } from './infrastructure/config/env.js';
-import { app } from './presentation/http/app.js';
+import { createApp } from './presentation/http/app.js';
 
-const server = app.listen(env.PORT, env.HOST, () => {
+const server = createApp().listen(env.PORT, env.HOST, () => {
   console.info(`PaDiaria API: http://${env.HOST}:${env.PORT}`);
 });
 

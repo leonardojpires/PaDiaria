@@ -17,7 +17,7 @@ JWTs must be delivered through the `access_token` HttpOnly cookie. They must not
 
 `src/presentation/http/auth-cookie.ts` provides `createAuthCookie()` with `set(response, token)` and `clear(response)` helpers. Cookies use `HttpOnly`, `SameSite=Lax`, `Path=/`, and no Domain attribute. `Secure` is enabled in production, where HTTPS is required; local development supports HTTP. Cookie lifetime uses the configured JWT expiry. Set the cookie immediately after signing a fresh token. Clearing preserves the same scope and options.
 
-The helper is not connected to routes yet. Cookie parsing, credentialed frontend requests, and CSRF protection for state-changing endpoints will be addressed when authentication flows are implemented. HttpOnly prevents JavaScript from reading the cookie; it does not itself prevent CSRF. SameSite=Lax assumes a same-site frontend/API deployment.
+The helper is wired into the authentication routes. Express parses cookies to support the current-user route. Credentialed frontend requests and CSRF protection for state-changing endpoints remain to be addressed. HttpOnly prevents JavaScript from reading the cookie; it does not itself prevent CSRF. SameSite=Lax assumes a same-site frontend/API deployment.
 
 Reference: [Express response cookies](https://expressjs.com/en/api/response.html).
 

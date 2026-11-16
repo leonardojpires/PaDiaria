@@ -1,5 +1,15 @@
 # Project work log
 
+## 2026-11-16 — Authentication presentation layer
+
+**Request:** Implement the HTTP presentation layer and routes for the existing authentication use cases.
+
+**Changes:** Added register, login, logout, and current-user routes under `/api/auth`. Added request-shape checks, safe user responses, generic login errors, duplicate-email status mapping, and generic server errors. Registration ignores any client-supplied role. Tokens are set and cleared with the existing HttpOnly cookie helper, never returned in JSON. Composed the MySQL repository and authentication services in `createApp`, with repository injection available for tests. Added cookie parsing and a 20 KB JSON body limit. Installed `cookie-parser` and its type declarations.
+
+**Validation:** Typecheck and API build passed. All 29 backend tests passed, including new route tests for registration shape/role omission, safe cookie delivery, login, logout, and current-user lookup. The sandbox initially denied Node's test worker creation; rerunning with approved test process access passed. No Prettier was used.
+
+**Remaining:** Role-protected business routes can call the existing authorization use case. The existing five-failed-attempt lockout requirement still needs a persistence design. CSRF protection and browser credentialed requests should be addressed before frontend integration/deployment. Live MySQL route integration was not run.
+
 ## 2026-11-16 — Authentication application logic
 
 **Request:** Implement registration, login, bcrypt password hashing, and role authorization while preserving layered architecture and keeping the design simple.
