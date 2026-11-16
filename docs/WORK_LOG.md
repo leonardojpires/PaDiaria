@@ -398,3 +398,11 @@
 **Changes:** Added the `OrderRepository` interface and `MysqlOrderRepository`. The repository maps MySQL rows and `order_fillings` into the Order domain, supports lookup by ID and customer, and persists create/update order data. Create/update use a transaction so changes to the order and its filling links are atomic. Delete issues a direct order delete and leaves foreign-key behavior to the schema; it does not silently remove join rows. The repository accepts a pool-like dependency for consistency with other MySQL repositories.
 
 **Validation:** API typecheck and `git diff --check` passed. The initial typecheck caught a readonly/mutable filling ID mismatch in entity reconstruction; it was fixed by copying the IDs. No tests or live database checks were run.
+
+## 2026-11-16 - Add Order application service
+
+**Request:** Implement application logic for the Order domain.
+
+**Changes:** Added `OrderService` with list-by-user, get, create, update, and delete operations. The service creates and validates domain entities, checks existence before update/delete, and maps missing records to `OrderNotFoundError`. It delegates persistence to `OrderRepository`. It adds no role checks, status transitions, price calculation, stock deduction, or notifications because those rules are not defined in `docs/DATABASE.md`; these concerns can be specified before HTTP/chatbot integration.
+
+**Validation:** API typecheck and `git diff --check` passed. No tests were run.
