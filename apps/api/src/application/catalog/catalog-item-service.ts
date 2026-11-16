@@ -13,6 +13,13 @@ export interface UpdateCatalogItemInput {
 
 type CatalogItemClass<T extends CatalogItem> = new (catalogItemData: CatalogItemProps) => T;
 
+export class CatalogItemNotFoundError extends Error {
+  constructor() {
+    super('O artigo de catálogo não foi encontrado.');
+    this.name = 'CatalogItemNotFoundError';
+  }
+}
+
 export class CatalogItemService<T extends CatalogItem> {
   constructor(
     private readonly items: CatalogItemRepository<T>,
@@ -26,7 +33,7 @@ export class CatalogItemService<T extends CatalogItem> {
   async get(id: number): Promise<T> {
     const item = await this.items.findById(id);
     if (!item) {
-      throw new Error('O artigo de catálogo não foi encontrado.');
+      throw new CatalogItemNotFoundError();
     }
 
     return item;

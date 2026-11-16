@@ -1,5 +1,20 @@
 ﻿# Project work log
 
+## 2026-11-16 - Catalog HTTP presentation layer
+
+**Request:** Add presentation-layer routes and request validation for filling, flavour, and frosting CRUD, following the established layered architecture and access decision.
+
+**Changes:** Mounted catalog routes under `/api/catalog`: `/fillings`, `/flavours`, and `/frosting`, each supporting `GET /`, `GET /:id`, `POST /`, `PUT /:id`, and `DELETE /:id`. Request validation checks positive signed-INT path IDs, required names (1–255 trimmed characters), optional non-negative integer stock on create, and required stock on full update. Responses expose only id, name, and `stockQuantity`. All catalog endpoints require a valid HttpOnly-cookie JWT. Read endpoints allow `customer`, `staff`, or `admin`; create, update, and delete allow only `staff` or `admin`. Missing/invalid sessions return 401 and disallowed roles return 403. Missing items return 404, malformed requests 400, database-restricted deletion 409, and unexpected failures 500. Wired each route to its typed application service and MySQL repository in `createApp`. Added a typed application not-found error so HTTP mapping does not rely on matching error text. No frontend changes were made.
+
+**Decision:** Staff and admin manage catalog items; customers, staff, and admins can read them. This supports customer-facing catalog access for the assistant/storefront while restricting mutations.
+
+**Validation:** `npm run typecheck -w @padiaria/api` and `npm run build -w @padiaria/api` passed. `git diff --check` on changed source files passed. No tests were run and no Prettier was used.
+
+**Next step:** Review the endpoints and access policy. Then API tests can be added when requested, followed by frontend admin integration as a separate step.
+
+**Access policy clarification:** The owner confirmed customers can read catalog items. Updated GET endpoints to allow authenticated customers, staff, and admins; POST, PUT, and DELETE remain limited to staff and admins.
+
+**Validation after policy update:** API typecheck and build passed; `git diff --check` on the route file passed.
 ## 2026-11-16 - Catalog CRUD application logic
 
 **Request:** Add application logic for the filling, frosting, and flavour CRUD while preserving backend-first and layered development.
