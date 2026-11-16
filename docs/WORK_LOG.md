@@ -1,5 +1,14 @@
 ﻿# Project work log
 
+## 2026-11-16 - MySQL catalog repositories
+
+**Request:** Implement the catalog infrastructure layer and repository logic for fillings, frosting, and flavours, following the existing database rules.
+
+**Changes:** Added one shared MySQL catalog repository implementation and small typed adapters for each catalog table. The adapters use fixed table names (`fillings`, `flavours`, `frosting`); the shared implementation maps `stock_quantity` to the domain's `stockQuantity`, orders list results by ID, and supports lookup, create, update, and delete using the configured MySQL pool. Pool execution can be injected for later isolation. Inserts return entities with the database-generated id. Updates reload the stored entity and report when the requested id does not exist. Deleting an absent id is a no-op; MySQL foreign-key errors for referenced items are allowed to propagate. No duplicate-name handling was added because the schema has no name uniqueness constraint.
+
+**Validation:** `npm run typecheck -w @padiaria/api` passed. `git diff --check` on the infrastructure files passed. No tests were run and no Prettier was used.
+
+**Next step:** Implement catalog CRUD application use cases and decide how application errors should be translated for HTTP responses.
 ## 2026-11-16 - Catalog domain for fillings, frosting, and flavours
 
 **Request:** Begin backend-first admin CRUD for fillings, frosting, and flavours by creating the domain layer only, using `docs/DATABASE.md` as the business/data reference.
