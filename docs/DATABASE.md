@@ -37,7 +37,7 @@ The original ER model's initial definition is in `database/schema.sql`, targetin
 - Single-column primary keys use auto-incrementing integers; the join table uses the composite key in the model.
 - Phone and address are optional. Other non-key fields are required. Orders therefore require weight, payment type, format, and price at insertion; this does not introduce draft-order behavior.
 - New users default to `customer`; stock defaults to zero; order status defaults to `pending`.
-- Units have no seed values. Staff/admin create the unit list before assigning units to catalog items. The application does not convert between units.
+- The schema and migration create no unit values. Optional development SQL seeders can populate example units and catalog items; staff/admin manage the operational unit list. The application does not convert between units.
 - Stock quantities and prices cannot be negative; weight must be positive. Catalog stock quantities remain whole numbers. Unit records are labels; no conversion, deduction, or pricing calculations are defined.
 - `created_at` defaults to the insertion time. `updated_at` is maintained automatically on changes. These `DATETIME` values use the database session's time zone; a consistent time-zone policy is still needed before deployment.
 - Foreign keys have supporting indexes and restrict deletion or primary-key changes while referenced. Nothing is deleted automatically, including join rows. Deletion workflows remain future work.
@@ -71,3 +71,7 @@ Constraint reference: [MySQL foreign keys](https://dev.mysql.com/doc/refman/8.4/
 Keep the table and column names from the diagram, including singular `frosting`. The `password` column will store password hashes, never plaintext. Staff/admin manage units and assign them to catalog items; customers can read the unit list. No unit conversions, stock deductions, or pricing logic are implied by this structure. The unit extension is a one-time standalone SQL file, not an automatic migration runner. No unit seed data is added.
 
 The initial schema remains aligned with the original ER model. Apply the standalone unit migration only where that extension is wanted; there is no migration tracking or automatic migration runner.
+
+## Optional development seeds
+
+Separate SQL files in `database/seeds` populate units, flavours, fillings, frosting and optional demonstration users. Run them through `npm run db:run -- database/seeds/<filename>.sql`. See [seed instructions](../database/seeds/README.md) for execution order, sample credentials, prerequisites and rerun behavior. These files are independent of the schema/migration and do not create orders.
