@@ -382,3 +382,11 @@
 **Changes:** Named the migration `database/migrations/2026-11-16-001-add-stock-units.sql`, updated the apply instructions in `docs/DATABASE.md`, and replaced the outdated migrations README with instructions for manually applying SQL files. The migration remains separate from `database/schema.sql` and has not been executed.
 
 **Validation:** Verified migration references and ran `git diff --check`.
+
+## 2026-11-16 - Add Order domain entity
+
+**Request:** Implement the Order domain based on `docs/DATABASE.md`.
+
+**Changes:** Added `apps/api/src/domain/orders/order.ts` with an `Order` entity and props type. It represents the user, required flavour, optional frosting, filling IDs, decimal weight/price, payment type, format, and status (defaulting to `pending`). It validates positive signed-INT references, unique filling IDs, DECIMAL precision/scale and documented nonnegative/positive constraints, and VARCHAR(50) lengths. Payment type, format, and status remain free-form because the database documentation does not define allowed values. No repositories, application logic, persistence, or HTTP behavior were added.
+
+**Validation:** API TypeScript typecheck and `git diff --check` passed. No tests were run.
