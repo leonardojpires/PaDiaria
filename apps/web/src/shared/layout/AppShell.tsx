@@ -21,6 +21,7 @@ export function AppShell() {
       <nav id="main-navigation" className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Navegação principal">
         <Link to="/#como-funciona" onClick={() => setMenuOpen(false)}>Como funciona</Link>
         {user ? <>
+          {user.role !== 'customer' && <Link to="/painel" onClick={() => setMenuOpen(false)}>Painel da padaria</Link>}
           <Link to="/conta" onClick={() => setMenuOpen(false)}>A minha conta</Link>
           <button className="nav-logout" type="button" onClick={() => void handleLogout()}>Terminar sessão</button>
         </> : <>

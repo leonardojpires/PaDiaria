@@ -1,5 +1,46 @@
 ﻿# Project work log
 
+## 2026-11-16 - Add dashboard success and error toasts
+
+**Request:** Add success and error toast notifications to dashboard actions.
+
+**Changes:** Added a shared accessible `Toast` component with success/error variants, an icon, dismiss button, and timed dismissal (5 seconds for success, 8 seconds for errors). Replaced inline mutation notices for catalog create/update/delete and demo order-status changes with fixed-position toasts so notifications do not alter panel layout. Catalog loading failures remain inline beside the catalog retry action.
+
+**Validation:** Frontend typecheck, production build, and `git diff --check` passed. No browser rendering was inspected. No Prettier was used.
+
+**Follow-up:** Moved dashboard toasts to the bottom-right corner and retained the mobile safe-area inset. Frontend typecheck and `git diff --check` passed.
+## 2026-11-16 - Center confirmation dialogs
+
+**Request:** Center the catalog deletion modal.
+
+**Changes:** Set the native confirmation dialog to fixed positioning with zero insets and automatic margins so it centers against the viewport. Added a viewport-relative maximum height and scrolling for small screens.
+
+**Validation:** Frontend typecheck, production build, and `git diff --check` passed. Browser rendering was not inspected.
+## 2026-11-16 - Stabilize dashboard panel layout
+
+**Request:** Fix layout position inconsistencies when switching dashboard panels.
+
+**Changes:** Gave top-level panel headings a shared minimum height and dashboard content a consistent minimum height across sections. Scoped success/error notices to the panel that produced them and clear them when navigating between panels, preventing a catalog or order message from appearing above a different panel and shifting its content.
+
+**Validation:** Frontend typecheck, production build, and `git diff --check` passed. Browser rendering was not inspected.
+## 2026-11-16 - Connect dashboard catalog to the API
+
+**Request:** Add dashboard API functionality, confirmation modals, and ensure frontend requests/responses match the backend contract.
+
+**Changes:** Added `catalog-api.ts` for the existing `/api/catalog/{fillings,flavours,frosting}` endpoints. It sends cookie credentials and exact camelCase request fields (`name`, `stockQuantity`) and reads backend response envelopes (`{ items }`, `{ item }`); delete handles the backend's `204` response and backend error messages are shown to the user. Replaced catalog demo values with loading/error/empty states and API-backed list, create, full update, and delete. Added accessible native confirmation dialogs before catalog deletion and before local order-status changes. The delete dialog warns that referenced items cannot be deleted; the server's `409` response is displayed. The orders backend has no endpoints, and the owner confirmed orders should remain demo-only for now; order status changes are explicitly labeled local and make no API calls. No backend changes were needed.
+
+**Validation:** `npm run typecheck -w @padiaria/web` and `npm run build -w @padiaria/web` passed. Checked the frontend request/response types against catalog controller contracts. Browser/API integration was not run. No tests were run and no Prettier was used.
+
+**Limitations:** Live catalog behavior depends on the API and database being available. Order information and status changes remain hardcoded/local until the order API is implemented.
+## 2026-11-16 - Staff and admin dashboard MVP
+
+**Request:** Build the staff/admin dashboard and MVP panels with hardcoded values, consistent styling, mobile-first layout, and no API fetching.
+
+**Changes:** Added a `/painel` route restricted in the frontend to signed-in staff/admin roles; customers return to their account page and signed-out visitors are sent to login. Added a dashboard link to the shared navbar for staff/admin. The dashboard includes an overview with sample metrics and recent orders, order management with filters and all five modeled statuses, and a catalog panel for flavours, frosting, and fillings. Catalog entries can be added, edited, and removed in local component state; order statuses can be changed locally. No fetch/API calls were added. Added responsive small-screen navigation/panels, accessible labels and state announcements, and styles using the existing purple and warm-neutral palette.
+
+**Validation:** `npm run typecheck -w @padiaria/web` and `npm run build -w @padiaria/web` passed. Browser rendering was not inspected. No tests were run and no Prettier was used.
+
+**Limitations:** Dashboard data is illustrative and resets when the page reloads. Local status and catalog edits do not persist and do not notify customers or the bakery.
 ## 2026-11-16 - Organize API composition by feature
 
 **Request:** Organize the growing import/dependency setup in `app.ts` for maintainability.
