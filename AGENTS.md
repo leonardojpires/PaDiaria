@@ -23,6 +23,13 @@ These instructions preserve the project owner's working preferences for future s
 - Add abstractions, dependencies, and lifecycle machinery only when a concrete requirement justifies them. Avoid speculative features and premature optimization.
 - Simplicity must not remove necessary validation, error handling, or correctness safeguards.
 
+## Chatbot and order creation
+
+- Use Groq as the chatbot provider for understanding user messages and guiding the conversation. Groq does not create, persist, or authorize orders.
+- The chatbot may gather order details and present a confirmation request to the user. Do not treat model output or a user confirmation as payment success.
+- Use Stripe as the payment gateway. Persist/create an order only after the backend has verified successful payment through Stripe's trusted payment result (such as a verified webhook), not merely after the browser reports success.
+- Keep the order details confirmed by the user tied to the payment flow so the backend creates the intended order only after payment succeeds. Do not invent additional order/payment workflow rules until they are specified.
+
 ## Language
 
 - The owner writes prompts in English; keep project discussions in English.

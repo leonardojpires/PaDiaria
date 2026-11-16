@@ -18,7 +18,7 @@ export function requireRoles(
     }
 
     try {
-      await authorizeUser.execute(token, allowedRoles);
+      response.locals.authenticatedUser = await authorizeUser.execute(token, allowedRoles);
       next();
     } catch (error) {
       if (error instanceof Error && error.message === 'Não tem permissão para realizar esta ação.') {

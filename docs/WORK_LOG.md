@@ -406,3 +406,19 @@
 **Changes:** Added `OrderService` with list-by-user, get, create, update, and delete operations. The service creates and validates domain entities, checks existence before update/delete, and maps missing records to `OrderNotFoundError`. It delegates persistence to `OrderRepository`. It adds no role checks, status transitions, price calculation, stock deduction, or notifications because those rules are not defined in `docs/DATABASE.md`; these concerns can be specified before HTTP/chatbot integration.
 
 **Validation:** API typecheck and `git diff --check` passed. No tests were run.
+
+## 2026-11-16 - Record chatbot and payment ownership rules
+
+**Request:** Update repository instructions for the chatbot and order/payment responsibilities.
+
+**Changes:** Added an `AGENTS.md` section stating Groq guides the conversation and gathers order details but does not create or persist orders; the chatbot asks the customer to confirm; Stripe handles payment; and the backend creates the order only after verifying payment success from a trusted Stripe result. No code behavior was changed.
+
+**Validation:** Reviewed the instruction changes and ran `git diff --check`.
+
+## 2026-11-16 - Add Order HTTP presentation and routes
+
+**Request:** Implement the Order presentation layer and routes, leaving Groq work for a later step.
+
+**Changes:** Added an Order controller, router, and module; mounted `/api/orders`. Added authenticated `GET /api/orders` and `GET /api/orders/:id` routes. The auth middleware now exposes its already-authorized user in `response.locals`, allowing the controller to return only that user's orders and conceal another user's order as not found. No create/update/delete HTTP route was added: the project instructions require order creation only after trusted Stripe payment verification, and Stripe payment handling is not implemented in this step. No Groq code was touched.
+
+**Validation:** API TypeScript typecheck and `git diff --check` passed. No tests or live API/database checks were run.

@@ -3,11 +3,13 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { createAuthModule } from './auth-module.js';
 import { createCatalogModule } from './catalog-module.js';
+import { createOrderModule } from './order-module.js';
 
 export function createApp() {
   const app = express();
   const authModule = createAuthModule();
   const catalogModule = createCatalogModule(authModule);
+  const orderModule = createOrderModule(authModule);
 
   app.disable('x-powered-by');
   app.use(helmet());
@@ -17,6 +19,7 @@ export function createApp() {
   app.get('/api/health', (_request, response) => response.json({ status: 'ok' }));
   app.use('/api/auth', authModule.router);
   app.use('/api/catalog', catalogModule.router);
+  app.use('/api/orders', orderModule.router);
 
   app.use((_request, response) => response.status(404).json({ message: 'Recurso não encontrado.' }));
   return app;
