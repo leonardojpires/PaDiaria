@@ -1,5 +1,14 @@
 ﻿# Project work log
 
+## 2026-11-16 - Separate HTTP routes from controllers
+
+**Request:** Separate route definitions from controller logic before continuing presentation-layer work.
+
+**Changes:** Extracted catalog request parsing, validation, application-service calls, response mapping, and error-to-status handling into `catalog-controller.ts`; `catalog-routes.ts` now maps methods and paths to controller handlers and attaches authorization middleware. Applied the same separation to authentication: request validation and use-case/cookie response handling moved into `auth-controller.ts`, while `auth-routes.ts` now contains only route mappings. Moved reusable role authorization middleware into `auth-middleware.ts`. Existing endpoint paths, response shapes, and access rules are unchanged: authenticated customers/staff/admin may read catalog items; only staff/admin may mutate them.
+
+**Validation:** API typecheck and production build passed. `git diff --check` on the changed presentation files passed. No tests were run and no Prettier was used.
+
+**Next step:** Continue with the next requested backend feature, keeping the same route/controller split.
 ## 2026-11-16 - Catalog HTTP presentation layer
 
 **Request:** Add presentation-layer routes and request validation for filling, flavour, and frosting CRUD, following the established layered architecture and access decision.
