@@ -98,16 +98,4 @@ export function VerifyEmailPage() {
   return <AuthCard aside="Só mais um pequeno passo."><span className="confirmation-mark" aria-hidden="true">✓</span><p className="auth-kicker">Confirmação de e-mail</p><h1>O seu lugar<br />está quase pronto.</h1><p className="auth-intro">A confirmação de e-mail ainda não está ligada ao serviço.</p><Link className="button button-primary full-width button-link" to="/conta">Continuar <span aria-hidden="true">→</span></Link></AuthCard>;
 }
 
-export function AccountPage() {
-  const { user, logout } = useAuth();
-  const [error, setError] = useState('');
-  if (!user) return <Navigate to="/entrar" replace />;
-  async function submitLogout() {
-    try {
-      await logout();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível terminar sessão.');
-    }
-  }
-  return <AuthCard aside="Bom ter-vos por cá."><p className="auth-kicker">A sua conta</p><h1>Olá, {user.name.split(' ')[0]}.</h1><p className="auth-intro">{user.email}</p><p className="auth-intro">Converse com o assistente e escolha os detalhes do seu bolo.</p><Link className="button button-primary full-width" to="/assistente">Configurar o meu bolo</Link><Message text={error} /><button className="button button-secondary full-width" onClick={() => void submitLogout()}>Terminar sessão</button></AuthCard>;
-}
+export { AccountPage } from './AccountPage';

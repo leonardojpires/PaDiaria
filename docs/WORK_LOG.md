@@ -664,3 +664,12 @@ Updated user entries to match the supplied order row design: ID column, stacked 
 
 ## Match delete button to order action row
 Changed the expanded user delete action to a full-width, bordered row button matching the order deletion control. Web typecheck and diff check pass.
+
+## Expand customer profile and order details
+Added a dedicated account page with full name, email, and authenticated customer order history. Each order displays its number, status, EUR total, flavour, fillings, optional frosting, weight, and format, with a payment link for accepted orders. Reuses existing ownership-protected order API and catalog labels, includes loading/error/empty states, and uses responsive dashboard-style cards. Both workspace typechecks and git diff --check pass. No browser verification was performed.
+
+## Group profile orders into sections
+Split the account order history into paid, pending, and rejected sections with counts and empty states. Rejected orders take precedence; remaining orders use the persisted card payment marker to distinguish paid from unpaid orders. Existing details and accepted-order payment links are retained. Workspace typechecks passed.
+
+## Correct profile order sections and encoding
+Paid orders are now determined by the post-payment statuses (in_progress/completed), since an accepted order is unpaid even though it has a payment link. Pending groups pending and accepted orders; rejected remains separate. Corrected the garbled empty-section text. Account page validated as UTF-8; both workspace typechecks pass.
