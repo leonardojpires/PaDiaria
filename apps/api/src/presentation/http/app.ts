@@ -10,7 +10,10 @@ import { createAdminUserRouter } from './admin-user-routes.js';
 
 export function createApp() {
   const app = express();
-  const frontendOrigin = process.env.APP_URL ? new URL(process.env.APP_URL).origin : '';
+  const allowedOrigins = new Set([
+    process.env.APP_URL,
+    ...(process.env.CORS_ORIGINS ?? '').split(','),
+  ].filter(Boolean).map(value => new URL(value!.trim()).origin));
   const authModule = createAuthModule();
   const catalogModule = createCatalogModule(authModule);
   const chatModule = createChatModule(authModule);
@@ -19,8 +22,9 @@ export function createApp() {
 
   app.disable('x-powered-by');
   app.use((request, response, next) => {
-    if (request.get('origin') === frontendOrigin && frontendOrigin) {
-      response.setHeader('Access-Control-Allow-Origin', frontendOrigin);
+    const origin = request.get('origin');
+    if (origin && allowedOrigins.has(origin)) {
+      response.setHeader('Access-Control-Allow-Origin', origin);
       response.setHeader('Access-Control-Allow-Credentials', 'true');
       response.setHeader('Vary', 'Origin');
       if (request.method === 'OPTIONS') {

@@ -743,3 +743,6 @@ Added optional DB_SSL=true support to the shared MySQL connection configuration 
 
 ## Allow deployed frontend to call API
 Added credentialed CORS for the exact origin configured by APP_URL, including OPTIONS preflight support. Production auth cookies now use SameSite=None with Secure so cross-site Vercel-to-Render requests can include the HttpOnly session cookie. Set Render APP_URL to the deployed Vercel origin (scheme and host, no /api path), then redeploy the API. API typecheck passes.
+
+## Configure multiple frontend origins for CORS
+API now accepts exact origins from APP_URL and optional comma-separated CORS_ORIGINS, supporting a stable frontend domain and explicit Vercel preview domains. CORS still returns credentials only to allowlisted origins. Set the origins in Render and redeploy the API. Typecheck passes.
