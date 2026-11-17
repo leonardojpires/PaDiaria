@@ -4,6 +4,7 @@ import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPassword
 import { ChatPage } from '../features/chat/ChatPage';
 import { AdminDashboardRoute } from '../features/admin/AdminDashboardRoute';
 import { LandingPage } from '../features/home/LandingPage';
+import { HowItWorksPage } from '../features/home/HowItWorksPage';
 import { NotFoundPage } from '../features/shared/NotFoundPage';
 import { AppShell } from '../shared/layout/AppShell';
 
@@ -11,6 +12,7 @@ export function AppRouter() {
   return <Routes>
     <Route element={<AppShell />}>
       <Route index element={<LandingPage />} />
+      <Route path="como-funciona" element={<HowItWorksPage />} />
       <Route path="entrar" element={<LoginPage />} />
       <Route path="criar-conta" element={<RegisterPage />} />
       <Route path="recuperar-palavra-passe" element={<ForgotPasswordPage />} />

@@ -673,3 +673,12 @@ Split the account order history into paid, pending, and rejected sections with c
 
 ## Correct profile order sections and encoding
 Paid orders are now determined by the post-payment statuses (in_progress/completed), since an accepted order is unpaid even though it has a payment link. Pending groups pending and accepted orders; rejected remains separate. Corrected the garbled empty-section text. Account page validated as UTF-8; both workspace typechecks pass.
+
+## How it works, reports, and navbar updates
+Added a dedicated Portuguese how-it-works page and route with four order/payment steps. Added a dashboard reports tab with hardcoded sample metrics clearly marked as illustrative and future-only. Navbar profile link now uses a bordered box style, and the how-it-works link points to the new page. Both workspace typechecks pass.
+
+## Profile navbar menu
+Turned the boxed profile item into a toggle menu with account and logout actions. Added accessible menu state and dropdown styling. Web typecheck and diff check pass.
+
+## Polish profile dropdown styling
+Removed the literal newline escape that appeared beside the profile control and refined the profile dropdown to use the site's existing paper, purple, border, and spacing styles. Web typecheck passes.

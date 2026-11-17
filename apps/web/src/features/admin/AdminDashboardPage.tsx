@@ -6,7 +6,7 @@ import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import { Toast } from '../../shared/components/Toast';
 
 type OrderStatus = 'pending' | 'accepted' | 'in_progress' | 'completed' | 'rejected';
-type DashboardTab = 'overview' | 'orders' | 'catalog' | 'units' | 'users';
+type DashboardTab = 'overview' | 'orders' | 'catalog' | 'units' | 'users' | 'reports';
 
 interface DashboardUser { id: number; name: string; email: string; createdAt: string; hasOrders: boolean }
 
@@ -392,6 +392,7 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
         <button type="button" aria-pressed={activeTab === 'catalog'} className={activeTab === 'catalog' ? 'is-active' : ''} onClick={() => openPanel('catalog')}><span aria-hidden="true">◫</span> Catálogo</button>
         <button type="button" aria-pressed={activeTab === 'units'} className={activeTab === 'units' ? 'is-active' : ''} onClick={() => openPanel('units')}><span aria-hidden="true">↔</span> Unidades</button>
         {isAdmin && <button type="button" aria-pressed={activeTab === 'users'} className={activeTab === 'users' ? 'is-active' : ''} onClick={() => openPanel('users')}><span aria-hidden="true">♙</span> Utilizadores</button>}
+        <button type="button" aria-pressed={activeTab === 'reports'} className={activeTab === 'reports' ? 'is-active' : ''} onClick={() => openPanel('reports')}><span aria-hidden="true">▥</span> Relatórios</button>
       </nav>
 
       <div className="dashboard-panel">
@@ -512,6 +513,17 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
                 : <button type="button" className="admin-user-delete-button" onClick={() => setDeletingUserId(user.id)}>Eliminar utilizador</button>}
               </div>}
             </div>)}
+          </div>
+        </section>}
+
+        {activeTab === 'reports' && <section aria-labelledby="reports-title">
+          <div className="panel-title-row"><div><p className="dashboard-eyebrow">Análise da padaria</p><h2 id="reports-title">Relatórios</h2><p className="panel-description">Pré-visualização dos indicadores que estarão disponíveis nesta área.</p></div></div>
+          <p className="reports-notice">Dados de exemplo — os relatórios reais ainda não estão disponíveis.</p>
+          <div className="metric-grid">
+            <article className="metric-card"><span className="metric-label">Encomendas este mês</span><strong>42</strong><small>Dados ilustrativos</small></article>
+            <article className="metric-card"><span className="metric-label">Total recebido</span><strong>1 280 €</strong><small>Dados ilustrativos</small></article>
+            <article className="metric-card"><span className="metric-label">Valor médio</span><strong>30,48 €</strong><small>Dados ilustrativos</small></article>
+            <article className="metric-card"><span className="metric-label">Sabor mais pedido</span><strong>Chocolate</strong><small>Dados ilustrativos</small></article>
           </div>
         </section>}
       </div>
