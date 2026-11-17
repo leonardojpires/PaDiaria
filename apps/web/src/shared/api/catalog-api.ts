@@ -27,7 +27,7 @@ interface UnitResponse { unit: StockUnit }
 interface CakePricingResponse { pricePerKg: number }
 
 async function request<T>(resource: CatalogKind | 'units' | 'pricing', path = '', options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api/catalog/${resource}${path}`, {
+  const response = await fetch(apiUrl(`/catalog/${resource}${path}`), {
     ...options,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...options.headers },
@@ -93,3 +93,4 @@ export const unitApi = {
     return request<void>('units', `/${id}`, { method: 'DELETE' });
   },
 };
+import { apiUrl } from './api-url';

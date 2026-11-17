@@ -1,3 +1,4 @@
+import { apiUrl } from '../../shared/api/api-url';
 ﻿import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
@@ -30,7 +31,7 @@ export function AccountPage() {
     setLoading(true);
     setError('');
     Promise.all([
-      fetch('/api/orders', { credentials: 'include' }).then(async response => {
+      fetch(apiUrl('/orders'), { credentials: 'include' }).then(async response => {
         if (!response.ok) throw new Error('Não foi possível carregar as encomendas.');
         return response.json() as Promise<{ orders: AccountOrder[] }>;
       }),

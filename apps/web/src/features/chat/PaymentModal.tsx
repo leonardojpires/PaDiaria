@@ -1,3 +1,4 @@
+import { apiUrl } from '../../shared/api/api-url';
 ﻿import { useCallback, useEffect, useState } from 'react';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
@@ -27,7 +28,7 @@ interface Props {
 }
 
 async function requestPayment(path: string, method = 'GET') {
-  const response = await fetch(`/api/payments${path}`, { method, credentials: 'include' });
+  const response = await fetch(apiUrl(`/payments${path}`), { method, credentials: 'include' });
   const body = await response.json().catch(() => null);
 
   if (!response.ok) {

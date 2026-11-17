@@ -734,3 +734,6 @@ The order payment creation endpoint now retrieves the live PaymentIntent after i
 
 ## Declare web build tool dependencies
 Vercel's web-root build could not find tsc because TypeScript was only declared at the repository root. Declared TypeScript and Node types in the web workspace and lockfile so installing the web workspace includes its build/typecheck tools. Local web typecheck passes. npm install could not reach the registry in this environment, so the existing locked versions were referenced directly.
+
+## Configure frontend API host
+Added VITE_API_URL for the deployed API base path. When unset, frontend requests remain same-origin at /api and Vite proxies them to localhost:3000 for local development. Routed auth, catalog, chat, orders, admin, and payment requests through one URL helper.

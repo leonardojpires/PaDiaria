@@ -1,3 +1,4 @@
+﻿import { apiUrl } from '../../shared/api/api-url';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { cakePricingApi, catalogApi, unitApi } from '../../shared/api/catalog-api';
@@ -114,7 +115,7 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
   useEffect(() => {
     let active = true;
     setOrdersLoading(true);
-    fetch('/api/orders/dashboard', { credentials: 'include' }).then(async response => {
+    fetch(apiUrl('/orders/dashboard'), { credentials: 'include' }).then(async response => {
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (active) { setOrders(data.orders); setOrdersError(''); }
@@ -125,7 +126,7 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
 
   useEffect(() => {
     if (!isAdmin || activeTab !== 'users') return;
-    fetch('/api/admin/users', { credentials: 'include' }).then(async response => {
+    fetch(apiUrl('/admin/users'), { credentials: 'include' }).then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message);
       setUsers(data.users);
@@ -185,7 +186,7 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
   async function changeOrderStatus(orderId: string, status: OrderStatus) {
     setSavingOrder(true);
     try {
-      const response = await fetch('/api/orders/' + orderId + '/status', {
+      const response = await fetch(apiUrl('/orders/' + orderId + '/status'), {
         method: 'PATCH', credentials: 'include',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
       });
@@ -204,7 +205,7 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
     if (!pendingOrderDelete) return;
     setSavingOrder(true);
     try {
-      const response = await fetch('/api/orders/' + pendingOrderDelete.id, { method: 'DELETE', credentials: 'include' });
+      const response = await fetch(apiUrl('/orders/' + pendingOrderDelete.id), { method: 'DELETE', credentials: 'include' });
       if (!response.ok) throw new Error();
       setOrders(current => current.filter(order => order.id !== pendingOrderDelete.id));
       setSelectedOrderId(null);
@@ -218,7 +219,7 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
   async function deleteUser() {
     if (deletingUserId === null) return;
     try {
-      const response = await fetch('/api/admin/users/' + deletingUserId, { method: 'DELETE', credentials: 'include' });
+      const response = await fetch(apiUrl('/admin/users/' + deletingUserId), { method: 'DELETE', credentials: 'include' });
       if (!response.ok) throw new Error();
       setUsers(current => current.filter(user => user.id !== deletingUserId));
       setToast({ type: 'success', message: 'Utilizador eliminado.' });
@@ -576,3 +577,4 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
   />}
   </>;
 }
+

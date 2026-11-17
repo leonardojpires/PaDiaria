@@ -10,7 +10,7 @@ export interface AuthUser {
 interface UserResponse { user: AuthUser }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api/auth${path}`, {
+  const response = await fetch(apiUrl(`/auth${path}`), {
     ...options,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...options.headers },
@@ -35,3 +35,4 @@ export const authApi = {
   logout() { return request<void>('/logout', { method: 'POST' }); },
   me() { return request<UserResponse>('/me'); },
 };
+import { apiUrl } from './api-url';

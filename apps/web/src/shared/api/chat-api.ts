@@ -18,7 +18,7 @@ export interface ChatReply {
 }
 
 async function request(path: string, options: RequestInit = {}): Promise<ChatReply> {
-  const response = await fetch(`/api/chat${path}`, {
+  const response = await fetch(apiUrl(`/chat${path}`), {
     ...options,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -38,3 +38,4 @@ export const chatApi = {
     return request('/messages', { method: 'POST', body: JSON.stringify({ message, selection }) });
   },
 };
+import { apiUrl } from './api-url';

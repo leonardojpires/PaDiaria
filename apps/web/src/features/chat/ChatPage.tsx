@@ -1,3 +1,4 @@
+import { apiUrl } from '../../shared/api/api-url';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
@@ -100,7 +101,7 @@ function Conversation() {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/orders', { method: 'POST', credentials: 'include' });
+      const response = await fetch(apiUrl('/orders'), { method: 'POST', credentials: 'include' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Não foi possível enviar a encomenda.');
       setSubmittedOrderId(result.orderId);

@@ -1,3 +1,4 @@
+﻿import { apiUrl } from '../../shared/api/api-url';
 ﻿import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from './AuthContext';
@@ -25,7 +26,7 @@ export function OrderDetailsPage() {
     setLoading(true); setMissing(false); setError(''); setOrder(null);
     async function load() {
       try {
-        const response = await fetch('/api/orders/' + orderId, { credentials: 'include' });
+        const response = await fetch(apiUrl('/orders/' + orderId), { credentials: 'include' });
         if ([400, 403, 404].includes(response.status)) { if (active) setMissing(true); return; }
         if (!response.ok) throw new Error();
         const data = await response.json() as { order: OrderDetails };
@@ -58,3 +59,4 @@ export function OrderDetailsPage() {
     </article>
   </main>;
 }
+
