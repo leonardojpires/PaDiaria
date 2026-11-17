@@ -14,6 +14,7 @@ export function createOrderRouter(service: OrderService, authorizeUser: Authoriz
   const controller = createOrderController(service);
   const authenticated = requireRoles(authorizeUser, authCookie, ['customer', 'staff', 'admin']);
   const canManage = requireRoles(authorizeUser, authCookie, ['staff', 'admin']);
+  const adminOnly = requireRoles(authorizeUser, authCookie, ['admin']);
 
   router.post('/', authenticated, async (_request, response) => {
     try {
@@ -42,6 +43,19 @@ export function createOrderRouter(service: OrderService, authorizeUser: Authoriz
     }
     try { response.json(await service.updateStatus(id, status)); }
     catch { response.status(500).json({ message: 'Não foi possível atualizar a encomenda.' }); }
+  });
+
+  router.delete('/:id', adminOnly, async (request, response) => {
+    const id = Number(request.params.id);
+    if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
+      response.status(400).json({ message: 'Indique uma encomenda válida.' }); return;
+    }
+    try {
+      await service.delete(id);
+      response.sendStatus(204);
+    } catch {
+      response.status(404).json({ message: 'A encomenda não foi encontrada.' });
+    }
   });
 
   router.get('/', authenticated, controller.listMine);

@@ -47,6 +47,8 @@ interface PendingOrderStatus {
   status: OrderStatus;
 }
 
+interface PendingOrderDelete { id: string; customer: string }
+
 function formatPrice(amount: number) {
   return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(amount);
 }
@@ -55,7 +57,7 @@ function StatusBadge({ status }: { status: OrderStatus }) {
   return <span className={`dashboard-status status-${status}`}>{statusLabels[status]}</span>;
 }
 
-export function AdminDashboardPage({ staffName }: { staffName: string }) {
+export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; isAdmin: boolean }) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [orders, setOrders] = useState<BakeryOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
@@ -90,6 +92,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   const [pendingDelete, setPendingDelete] = useState<CatalogEntry | null>(null);
   const [pendingUnitDelete, setPendingUnitDelete] = useState<StockUnit | null>(null);
   const [pendingOrderStatus, setPendingOrderStatus] = useState<PendingOrderStatus | null>(null);
+  const [pendingOrderDelete, setPendingOrderDelete] = useState<PendingOrderDelete | null>(null);
 
   const visibleOrders = useMemo(
     () => orders.filter(order => orderFilter === 'all' || order.status === orderFilter),
@@ -179,6 +182,21 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
       setPendingOrderStatus(null);
     } catch { setToast({ type: 'error', message: 'Não foi possível atualizar a encomenda.' }); }
     finally { setSavingOrder(false); }
+  }
+
+  async function deleteOrder() {
+    if (!pendingOrderDelete) return;
+    setSavingOrder(true);
+    try {
+      const response = await fetch('/api/orders/' + pendingOrderDelete.id, { method: 'DELETE', credentials: 'include' });
+      if (!response.ok) throw new Error();
+      setOrders(current => current.filter(order => order.id !== pendingOrderDelete.id));
+      setSelectedOrderId(null);
+      setPendingOrderDelete(null);
+      setToast({ type: 'success', message: 'Encomenda eliminada.' });
+    } catch {
+      setToast({ type: 'error', message: 'Não foi possível eliminar a encomenda.' });
+    } finally { setSavingOrder(false); }
   }
 
   function startEdit(item: CatalogEntry) {
@@ -391,6 +409,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
               </div>}
               <div className="order-status-control"><label htmlFor={`status-${order.id}`}>Estado da encomenda</label><select id={`status-${order.id}`} value={order.status} disabled={savingOrder} onChange={event => setPendingOrderStatus({ orderId: order.id, status: event.target.value as OrderStatus })}>{Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>
               <small>As alterações são guardadas na encomenda.</small>
+              {isAdmin && <button type="button" className="button button-secondary" disabled={savingOrder} onClick={() => setPendingOrderDelete({ id: order.id, customer: order.customer })}>Eliminar encomenda</button>}
             </div>}
           </article>)}
             {visibleOrders.length === 0 && <p className="empty-state">Não há encomendas neste estado.</p>}
@@ -478,6 +497,15 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
     confirmLabel="Confirmar estado"
     onCancel={() => setPendingOrderStatus(null)}
     onConfirm={confirmOrderStatusChange}
+  />}
+  {pendingOrderDelete && <ConfirmationModal
+    busy={savingOrder}
+    title="Eliminar encomenda?"
+    description={`A encomenda ${pendingOrderDelete.id} de ${pendingOrderDelete.customer} será eliminada permanentemente.`}
+    confirmLabel="Eliminar encomenda"
+    destructive
+    onCancel={() => setPendingOrderDelete(null)}
+    onConfirm={() => void deleteOrder()}
   />}
   </>;
 }

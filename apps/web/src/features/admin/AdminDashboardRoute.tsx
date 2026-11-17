@@ -9,5 +9,5 @@ export function AdminDashboardRoute() {
   if (!user) return <Navigate to="/entrar" replace />;
   if (user.role === 'customer') return <Navigate to="/conta" replace />;
 
-  return <AdminDashboardPage staffName={user.name} />;
+  return <AdminDashboardPage staffName={user.name} isAdmin={user.role === 'admin'} />;
 }

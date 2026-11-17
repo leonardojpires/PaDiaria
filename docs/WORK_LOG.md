@@ -640,3 +640,9 @@ Dashboard order data now includes a paid flag derived from the payment method sa
 
 ## Show recent payments as dashboard notifications
 Updated the overview to present paid orders as payment received notifications, including customer, order, cake and amount. The section is capped at the five most recent paid orders and links each notification to its order. Web typecheck and diff check pass.
+
+## Admin-only order deletion
+Added an admin-role-only DELETE /api/orders/:id route, with order ID validation and 204/404 responses. Added a destructive confirmation dialog and delete action to the dashboard order details; successful deletion updates the visible list and uses the existing toast styling. Staff and customers cannot call the endpoint. Workspace typechecks and diff check pass.
+
+## Hide order deletion from staff
+Passed the authenticated role to the dashboard and render the delete action only for admins. API remains admin-only. Web typecheck and diff check pass.
