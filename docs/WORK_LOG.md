@@ -740,3 +740,6 @@ Added VITE_API_URL for the deployed API base path. When unset, frontend requests
 
 ## Enable TLS for hosted MySQL
 Added optional DB_SSL=true support to the shared MySQL connection configuration so the SQL runner and API can connect to providers requiring TLS. Local development defaults to false. API typecheck passed. Set DB_SSL=true for the hosted Enzonic database before rerunning migrations.
+
+## Allow deployed frontend to call API
+Added credentialed CORS for the exact origin configured by APP_URL, including OPTIONS preflight support. Production auth cookies now use SameSite=None with Secure so cross-site Vercel-to-Render requests can include the HttpOnly session cookie. Set Render APP_URL to the deployed Vercel origin (scheme and host, no /api path), then redeploy the API. API typecheck passes.

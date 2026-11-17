@@ -10,6 +10,7 @@ import { createAdminUserRouter } from './admin-user-routes.js';
 
 export function createApp() {
   const app = express();
+  const frontendOrigin = process.env.APP_URL ? new URL(process.env.APP_URL).origin : '';
   const authModule = createAuthModule();
   const catalogModule = createCatalogModule(authModule);
   const chatModule = createChatModule(authModule);
@@ -17,6 +18,20 @@ export function createApp() {
   const payments = createPaymentModule(chatModule.service, authModule);
 
   app.disable('x-powered-by');
+  app.use((request, response, next) => {
+    if (request.get('origin') === frontendOrigin && frontendOrigin) {
+      response.setHeader('Access-Control-Allow-Origin', frontendOrigin);
+      response.setHeader('Access-Control-Allow-Credentials', 'true');
+      response.setHeader('Vary', 'Origin');
+      if (request.method === 'OPTIONS') {
+        response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        response.sendStatus(204);
+        return;
+      }
+    }
+    next();
+  });
   app.use(helmet());
   app.use('/api/payments/webhook', payments.webhook);
   app.use(express.json({ limit: '20kb' }));
