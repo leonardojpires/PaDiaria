@@ -160,6 +160,18 @@ a { color: inherit; }
 .order-list { display: grid; gap: 8px; }
 .order-row { display: grid; width: 100%; min-height: 72px; padding: 13px; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; text-align: left; }
 .order-row:hover, .order-card:hover { border-color: #d7d2f7; }
+.admin-users-row { display: grid; width: 100%; min-height: 72px; padding: 13px; grid-template-columns: 74px minmax(0, 1fr) 130px; align-items: center; gap: 10px; text-align: left; }
+.admin-user-entry { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.admin-user-entry:hover { border-color: #d7d2f7; }
+.admin-users-trigger { border: 0; background: #fff; color: var(--ink); cursor: pointer; }
+.admin-users-trigger:hover, .admin-users-trigger[aria-expanded="true"] { background: #fdfcfd; }
+.admin-users-trigger .order-summary { min-width: 0; }
+.admin-users-trigger time { color: var(--muted); text-align: right; }
+.admin-user-actions { display: flex; min-height: 48px; padding: 10px 13px; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--line); background: #fdfcfd; }
+.admin-user-actions small { margin-right: auto; color: var(--muted); font-size: 11px; }
+.admin-user-delete-button { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 700; }
+.admin-user-delete-button:hover { border-color: #d7d2f7; background: #fdfcfd; }
+@media (max-width: 640px) { .admin-users-row { grid-template-columns: 34px minmax(0, 1fr); gap: 8px; } .admin-users-trigger time { display: none; } }
 .order-id, .order-card-id { color: var(--purple-dark); font-size: 10px; font-weight: 750; }
 .order-summary { min-width: 0; display: grid; gap: 4px; }
 .order-summary strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }

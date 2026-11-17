@@ -29,6 +29,25 @@ function toUser(row: UserRow): User {
 export class MysqlUserRepository implements UserRepository {
   constructor(private readonly database: Pick<Pool, 'execute'> = pool) {}
 
+  async listAdminUsers(): Promise<Array<{ name: string; email: string; createdAt: string }>> {
+    const [rows] = await this.database.execute<RowDataPacket[]>(
+      `SELECT u.id, u.name, u.email, u.created_at,
+        EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id) AS has_orders
+       FROM users u ORDER BY u.created_at DESC, u.id DESC`,
+    );
+    return rows.map(row => ({ id: row.id, name: row.name, email: row.email, createdAt: new Date(row.created_at).toISOString(), hasOrders: Boolean(row.has_orders) }));
+  }
+
+  async deleteAdminUser(id: number): Promise<'deleted' | 'has-orders' | 'not-found'> {
+    try {
+      const [result] = await this.database.execute<ResultSetHeader>('DELETE FROM users WHERE id = ?', [id]);
+      return result.affectedRows ? 'deleted' : 'not-found';
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ER_ROW_IS_REFERENCED_2') return 'has-orders';
+      throw error;
+    }
+  }
+
   async findById(id: number): Promise<User | null> {
     const [rows] = await this.database.execute<UserRow[]>(
       'SELECT id, name, email, password, phone, address, role FROM users WHERE id = ? LIMIT 1',

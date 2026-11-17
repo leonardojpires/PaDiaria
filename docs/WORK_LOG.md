@@ -646,3 +646,21 @@ Added an admin-role-only DELETE /api/orders/:id route, with order ID validation 
 
 ## Hide order deletion from staff
 Passed the authenticated role to the dashboard and render the delete action only for admins. API remains admin-only. Web typecheck and diff check pass.
+
+## Admin-only users panel
+Added GET /api/admin/users with server-side admin-only authorization and a response limited to name, email, and account creation date. Added an admin-only dashboard panel and navigation item; staff do not receive the nav entry and cannot access the endpoint. Typechecks and diff check pass.
+
+## Admin user removal and wider user list
+Expanded the user rows with a wider name column. The admin users API reports whether each user has orders; the UI disables removal for those users and explains why. Added admin-only deletion with a typed ELIMINAR confirmation word and database FK protection. Workspace typechecks and git diff --check pass.
+
+## Keep user list table consistent
+Changed user entries to a consistent three-column table for name, email, and creation date. Clicking a row expands its actions; only then is the delete option or the cannot-delete explanation shown. Typecheck and diff check pass.
+
+## Match user table to dashboard panel styling
+Styled the table header and expandable user rows with the same borders, rounded corners, spacing, backgrounds, and hover treatment used by dashboard order cards. Typecheck and git diff --check pass.
+
+## Match order row styling in users table
+Updated user entries to match the supplied order row design: ID column, stacked name/email summary, right-aligned creation timestamp, compact height, matching borders, and hover state. Removed the separate table header to mirror the order list. Web typecheck and diff check pass.
+
+## Match delete button to order action row
+Changed the expanded user delete action to a full-width, bordered row button matching the order deletion control. Web typecheck and diff check pass.

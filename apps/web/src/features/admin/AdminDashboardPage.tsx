@@ -6,7 +6,9 @@ import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import { Toast } from '../../shared/components/Toast';
 
 type OrderStatus = 'pending' | 'accepted' | 'in_progress' | 'completed' | 'rejected';
-type DashboardTab = 'overview' | 'orders' | 'catalog' | 'units';
+type DashboardTab = 'overview' | 'orders' | 'catalog' | 'units' | 'users';
+
+interface DashboardUser { id: number; name: string; email: string; createdAt: string; hasOrders: boolean }
 
 interface BakeryOrder {
   id: string;
@@ -60,6 +62,10 @@ function StatusBadge({ status }: { status: OrderStatus }) {
 export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; isAdmin: boolean }) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [orders, setOrders] = useState<BakeryOrder[]>([]);
+  const [users, setUsers] = useState<DashboardUser[]>([]);
+  const [usersError, setUsersError] = useState('');
+  const [deletingUserId, setDeletingUserId] = useState<number | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState('');
   const [ordersReload, setOrdersReload] = useState(0);
@@ -116,6 +122,16 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
       .finally(() => { if (active) setOrdersLoading(false); });
     return () => { active = false; };
   }, [ordersReload]);
+
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'users') return;
+    fetch('/api/admin/users', { credentials: 'include' }).then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      setUsers(data.users);
+      setUsersError('');
+    }).catch(() => setUsersError('Não foi possível carregar os utilizadores.'));
+  }, [activeTab, isAdmin]);
 
   useEffect(() => {
     let cancelled = false;
@@ -197,6 +213,18 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
     } catch {
       setToast({ type: 'error', message: 'Não foi possível eliminar a encomenda.' });
     } finally { setSavingOrder(false); }
+  }
+
+  async function deleteUser() {
+    if (deletingUserId === null) return;
+    try {
+      const response = await fetch('/api/admin/users/' + deletingUserId, { method: 'DELETE', credentials: 'include' });
+      if (!response.ok) throw new Error();
+      setUsers(current => current.filter(user => user.id !== deletingUserId));
+      setToast({ type: 'success', message: 'Utilizador eliminado.' });
+    } catch {
+      setToast({ type: 'error', message: 'Não foi possível eliminar o utilizador.' });
+    } finally { setDeletingUserId(null); }
   }
 
   function startEdit(item: CatalogEntry) {
@@ -363,6 +391,7 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
         <button type="button" aria-pressed={activeTab === 'orders'} className={activeTab === 'orders' ? 'is-active' : ''} onClick={() => openPanel('orders')}><span aria-hidden="true">▤</span> Encomendas <span className="nav-count">{orders.filter(order => order.status === 'pending').length}</span></button>
         <button type="button" aria-pressed={activeTab === 'catalog'} className={activeTab === 'catalog' ? 'is-active' : ''} onClick={() => openPanel('catalog')}><span aria-hidden="true">◫</span> Catálogo</button>
         <button type="button" aria-pressed={activeTab === 'units'} className={activeTab === 'units' ? 'is-active' : ''} onClick={() => openPanel('units')}><span aria-hidden="true">↔</span> Unidades</button>
+        {isAdmin && <button type="button" aria-pressed={activeTab === 'users'} className={activeTab === 'users' ? 'is-active' : ''} onClick={() => openPanel('users')}><span aria-hidden="true">♙</span> Utilizadores</button>}
       </nav>
 
       <div className="dashboard-panel">
@@ -468,6 +497,23 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
             </div>
           </div>
         </section>}
+
+        {isAdmin && activeTab === 'users' && <section aria-labelledby="users-title">
+          <div className="panel-title-row"><div><p className="dashboard-eyebrow">Administração</p><h2 id="users-title">Utilizadores</h2><p className="panel-description">Contas registadas na PaDiaria.</p></div></div>
+          {usersError && <p role="alert">{usersError}</p>}
+          {!usersError && users.length === 0 && <p className="empty-state">Ainda não existem utilizadores.</p>}
+          <div className="order-list admin-users-table">
+            {users.map(user => <div className="admin-user-entry" key={user.id}>
+              <button type="button" className="admin-users-row admin-users-trigger" aria-expanded={selectedUserId === user.id} onClick={() => setSelectedUserId(selectedUserId === user.id ? null : user.id)}>
+                <span className="order-id">{user.id}</span><span className="order-summary"><strong>{user.name}</strong><small>{user.email}</small></span><time className="order-date" dateTime={user.createdAt}>{new Date(user.createdAt).toLocaleString('pt-PT')}</time>
+              </button>
+              {selectedUserId === user.id && <div className="admin-user-actions">{user.hasOrders
+                ? <small>Este utilizador tem encomendas e não pode ser eliminado.</small>
+                : <button type="button" className="admin-user-delete-button" onClick={() => setDeletingUserId(user.id)}>Eliminar utilizador</button>}
+              </div>}
+            </div>)}
+          </div>
+        </section>}
       </div>
     </div>
   </main>
@@ -506,6 +552,15 @@ export function AdminDashboardPage({ staffName, isAdmin }: { staffName: string; 
     destructive
     onCancel={() => setPendingOrderDelete(null)}
     onConfirm={() => void deleteOrder()}
+  />}
+  {deletingUserId !== null && <ConfirmationModal
+    title="Eliminar utilizador?"
+    description="Esta ação é permanente."
+    confirmLabel="Eliminar utilizador"
+    confirmationWord="ELIMINAR"
+    destructive
+    onCancel={() => setDeletingUserId(null)}
+    onConfirm={() => void deleteUser()}
   />}
   </>;
 }

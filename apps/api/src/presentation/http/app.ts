@@ -6,6 +6,7 @@ import { createCatalogModule } from './catalog-module.js';
 import { createOrderModule } from './order-module.js';
 import { createChatModule } from './chat-module.js';
 import { createPaymentModule } from './payment-module.js';
+import { createAdminUserRouter } from './admin-user-routes.js';
 
 export function createApp() {
   const app = express();
@@ -23,6 +24,7 @@ export function createApp() {
 
   app.get('/api/health', (_request, response) => response.json({ status: 'ok' }));
   app.use('/api/auth', authModule.router);
+  app.use('/api/admin/users', createAdminUserRouter(authModule.authorizeUser, authModule.authCookie));
   app.use('/api/catalog', catalogModule.router);
   app.use('/api/orders', orderModule.router);
   app.use('/api/chat', chatModule.router);
