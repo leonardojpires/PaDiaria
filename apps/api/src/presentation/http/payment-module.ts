@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+﻿import { createHash } from 'node:crypto';
 import express from 'express';
 import type Stripe from 'stripe';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
@@ -41,7 +41,7 @@ async function createOrderForSuccessfulPayment(intent: Stripe.PaymentIntent): Pr
     }
 
     if (payment.order_id !== null) {
-      await connection.execute('UPDATE orders SET payment_type = ? WHERE id = ?', ['card', payment.order_id]);
+      await connection.execute('UPDATE orders SET payment_type = ?, status = ? WHERE id = ?', ['card', 'in_progress', payment.order_id]);
       await connection.commit();
       return payment.order_id;
     }
@@ -97,7 +97,7 @@ function createPaymentRouter(chat: ChatService, auth: Auth) {
       response.json({ orderId: intent.status === 'succeeded' ? orderId : null, paymentStatus: intent.status });
     } catch (error) {
       console.error('Payment status check failed:', error instanceof Error ? error.message : 'Unknown error');
-      response.status(503).json({ message: 'Não foi possível consultar a encomenda.' });
+      response.status(503).json({ message: 'NÃ£o foi possÃ­vel consultar a encomenda.' });
     }
   });
 
@@ -136,7 +136,7 @@ function createPaymentRouter(chat: ChatService, auth: Auth) {
       const { state, draft } = await chat.current(userId);
 
       if (state !== 'ready') {
-        response.status(400).json({ message: 'Complete as especificações do bolo antes de pagar.' });
+        response.status(400).json({ message: 'Complete as especificaÃ§Ãµes do bolo antes de pagar.' });
         return;
       }
 
@@ -145,7 +145,7 @@ function createPaymentRouter(chat: ChatService, auth: Auth) {
       const frosting = draft.frostingId === null ? null : await frostings.findById(draft.frostingId!);
 
       if (!flavour || selectedFillings.some(item => !item) || (draft.frostingId !== null && !frosting)) {
-        response.status(400).json({ message: 'Um artigo selecionado já não está disponível.' });
+        response.status(400).json({ message: 'Um artigo selecionado jÃ¡ nÃ£o estÃ¡ disponÃ­vel.' });
         return;
       }
 
@@ -156,7 +156,7 @@ function createPaymentRouter(chat: ChatService, auth: Auth) {
       const amount = weightPrice + addOnPrices;
 
       if (amount < 50 || amount > 99999999) {
-        response.status(400).json({ message: 'O total deve estar entre 0,50 € e 999 999,99 €.' });
+        response.status(400).json({ message: 'O total deve estar entre 0,50 â‚¬ e 999 999,99 â‚¬.' });
         return;
       }
 
@@ -182,7 +182,7 @@ function createPaymentRouter(chat: ChatService, auth: Auth) {
       });
     } catch (error) {
       console.error('Payment creation failed:', error instanceof Error ? error.message : 'Unknown error');
-      response.status(503).json({ message: 'Não foi possível preparar o pagamento.' });
+      response.status(503).json({ message: 'NÃ£o foi possÃ­vel preparar o pagamento.' });
     }
   });
 
@@ -208,7 +208,7 @@ function createWebhookRouter() {
         secret,
       );
     } catch {
-      response.status(400).json({ message: 'Assinatura Stripe inválida.' });
+      response.status(400).json({ message: 'Assinatura Stripe invÃ¡lida.' });
       return;
     }
 
@@ -241,3 +241,4 @@ export function createPaymentModule(chat: ChatService, auth: Auth) {
     webhook: createWebhookRouter(),
   };
 }
+

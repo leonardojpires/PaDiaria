@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { Toast } from '../../shared/components/Toast';
@@ -62,7 +62,7 @@ export function PaymentModal({ flavour, fillings, frosting, orderId, onClose }: 
     <dialog className="confirmation-dialog payment-dialog" open aria-labelledby="payment-title">
       <div className="payment-content">
         <h2 id="payment-title">Pagamento</h2>
-        <p>{flavour} · {fillings} · {frosting}</p>
+        <p>{[flavour, fillings, frosting].filter(Boolean).join(' · ')}</p>
         <p>Conclua o pagamento com cartão através do formulário seguro.</p>
 
         {!stripeClient
@@ -130,10 +130,10 @@ function PaymentForm({ payment, onToast }: {
   }, [submitted, orderId, payment.paymentIntentId, onToast]);
 
   useEffect(() => {
-    if (orderId) onToast('success', `Pagamento confirmado. Encomenda nº ${orderId} paga.`);
+    if (orderId) onToast('success', `Pagamento confirmado. Encomenda nº ${orderId} em processo.`);
   }, [orderId, onToast]);
 
-  if (orderId) return <p className="payment-status" role="status">Pagamento confirmado. Encomenda nº {orderId} paga.</p>;
+  if (orderId) return <p className="payment-status" role="status">Pagamento confirmado. Encomenda nº {orderId} em processo.</p>;
   if (submitted) return <p className="payment-status" role="status">{message || 'Pagamento enviado. A aguardar confirmação…'}</p>;
 
   return <form onSubmit={async event => {
@@ -167,3 +167,5 @@ function PaymentForm({ payment, onToast }: {
     </button>
   </form>;
 }
+
+

@@ -628,3 +628,9 @@ Removed payment_type=card as a payment preparation blocker: the method is not pr
 **Change:** Mounted `payments.router` at `/api/payments`; the verified webhook route remains mounted separately.
 
 **Validation:** API typecheck and `git diff --check` pass. Restart the API before trying payment again.
+
+## Payment page ownership and paid status
+Removed the stray page heading. The payment page checks whether the signed-in user can retrieve the order and shows the shared 404 page when the order is unavailable, including for another user's order. Verified Stripe fulfillment now sets the existing order payment type and status to in_progress within its transaction. Typechecks pass.
+
+## Fix payment UI text encoding
+Replaced mojibake Portuguese copy in the payment modal with UTF-8 text and removed empty separators when the order page shows no cake specification details. UTF-8 saved explicitly; workspace typechecks passed.
