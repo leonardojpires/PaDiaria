@@ -1,6 +1,6 @@
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { Order } from '../../domain/orders/order.js';
-import type { OrderRepository } from '../../domain/orders/order-repository.js';
+import type { DashboardOrder, OrderRepository } from '../../domain/orders/order-repository.js';
 import { pool } from './pool.js';
 
 interface OrderRow extends RowDataPacket {
@@ -35,6 +35,24 @@ function toOrder(row: OrderRow, fillingIds: number[]): Order {
 }
 
 export class MysqlOrderRepository implements OrderRepository {
+  async findDashboardOrders(): Promise<DashboardOrder[]> {
+    const [rows] = await this.database.execute<RowDataPacket[]>(
+      `SELECT o.id, u.name AS customer, f.name AS flavour, o.weight, o.format, o.price, o.status, o.created_at
+       FROM orders o JOIN users u ON u.id = o.user_id JOIN flavours f ON f.id = o.flavour_id
+       ORDER BY o.id DESC`,
+    );
+    return rows.map(row => ({
+      id: String(row.id), customer: row.customer,
+      cake: `${row.flavour} · ${Number(row.weight).toLocaleString('pt-PT')} kg`,
+      amount: Number(row.price), status: row.status,
+      date: new Date(row.created_at).toISOString(), note: row.format,
+    }));
+  }
+
+  async updateStatus(id: number, status: string): Promise<void> {
+    await this.database.execute('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
+  }
+
   constructor(private readonly database: Pick<Pool, 'execute' | 'getConnection'> = pool) {}
 
   async findById(id: number): Promise<Order | null> {

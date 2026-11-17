@@ -13,6 +13,17 @@ export class OrderNotFoundError extends Error {
 }
 
 export class OrderService {
+  listDashboard() {
+    if (!this.orders.findDashboardOrders) throw new Error('Dashboard repository unavailable.');
+    return this.orders.findDashboardOrders();
+  }
+
+  async updateStatus(id: number, status: string): Promise<void> {
+    await this.get(id);
+    if (!this.orders.updateStatus) throw new Error('Status repository unavailable.');
+    await this.orders.updateStatus(id, status);
+  }
+
   constructor(private readonly orders: OrderRepository) {}
 
   listByUser(userId: number): Promise<Order[]> {

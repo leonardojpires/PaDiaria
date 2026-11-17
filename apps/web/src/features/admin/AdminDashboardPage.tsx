@@ -34,13 +34,6 @@ const catalogLabels: Record<CatalogKind, string> = {
   fillings: 'Recheios',
 };
 
-const initialOrders: BakeryOrder[] = [
-  { id: 'PD-1048', customer: 'Mariana Costa', cake: 'Chocolate e frutos vermelhos · 2 kg', date: 'Hoje, 14:30', amount: 42, status: 'pending', note: 'Bolo de aniversário. Escrever “Parabéns, Leonor!” em cima.' },
-  { id: 'PD-1047', customer: 'Tiago Martins', cake: 'Baunilha e doce de leite · 1,5 kg', date: 'Hoje, 13:10', amount: 36, status: 'accepted', note: 'Recolha no balcão. Sem frutos secos.' },
-  { id: 'PD-1046', customer: 'Inês Ribeiro', cake: 'Limão e creme de queijo · 2 kg', date: 'Hoje, 11:45', amount: 39, status: 'in_progress', note: 'Decoração simples com flores amarelas.' },
-  { id: 'PD-1045', customer: 'Pedro Almeida', cake: 'Red velvet · 1 kg', date: 'Ontem, 17:20', amount: 28, status: 'completed', note: 'Bolo para uma celebração em família.' },
-  { id: 'PD-1044', customer: 'Sofia Lopes', cake: 'Cenoura e chocolate · 1,5 kg', date: 'Ontem, 16:05', amount: 32, status: 'rejected', note: 'Data pretendida indisponível.' },
-];
 
 const emptyCatalog: Record<CatalogKind, CatalogEntry[]> = {
   flavours: [],
@@ -63,7 +56,11 @@ function StatusBadge({ status }: { status: OrderStatus }) {
 
 export function AdminDashboardPage({ staffName }: { staffName: string }) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
-  const [orders, setOrders] = useState(initialOrders);
+  const [orders, setOrders] = useState<BakeryOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState('');
+  const [ordersReload, setOrdersReload] = useState(0);
+  const [savingOrder, setSavingOrder] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [orderFilter, setOrderFilter] = useState<OrderStatus | 'all'>('all');
   const [catalog, setCatalog] = useState(emptyCatalog);
@@ -103,6 +100,18 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   function openPanel(panel: DashboardTab) {
     setActiveTab(panel);
   }
+
+  useEffect(() => {
+    let active = true;
+    setOrdersLoading(true);
+    fetch('/api/orders/dashboard', { credentials: 'include' }).then(async response => {
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (active) { setOrders(data.orders); setOrdersError(''); }
+    }).catch(() => { if (active) setOrdersError('Não foi possível carregar as encomendas.'); })
+      .finally(() => { if (active) setOrdersLoading(false); });
+    return () => { active = false; };
+  }, [ordersReload]);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,9 +162,19 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
     return () => { cancelled = true; };
   }, [catalogReloadKey]);
 
-  function changeOrderStatus(orderId: string, status: OrderStatus) {
+  async function changeOrderStatus(orderId: string, status: OrderStatus) {
+    setSavingOrder(true);
+    try {
+      const response = await fetch('/api/orders/' + orderId + '/status', {
+        method: 'PATCH', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
+      });
+      if (!response.ok) throw new Error();
     setOrders(current => current.map(order => order.id === orderId ? { ...order, status } : order));
-    setToast({ type: 'success', message: `Estado da encomenda ${orderId} atualizado neste exemplo.` });
+      setToast({ type: 'success', message: 'Estado da encomenda atualizado.' });
+      setPendingOrderStatus(null);
+    } catch { setToast({ type: 'error', message: 'Não foi possível atualizar a encomenda.' }); }
+    finally { setSavingOrder(false); }
   }
 
   function startEdit(item: CatalogEntry) {
@@ -302,8 +321,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
 
   function confirmOrderStatusChange() {
     if (!pendingOrderStatus) return;
-    changeOrderStatus(pendingOrderStatus.orderId, pendingOrderStatus.status);
-    setPendingOrderStatus(null);
+    void changeOrderStatus(pendingOrderStatus.orderId, pendingOrderStatus.status);
   }
 
   return <>
@@ -326,8 +344,11 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
       </nav>
 
       <div className="dashboard-panel">
+        {ordersLoading && <p role="status">A carregar encomendas…</p>}
+        {ordersError && <p role="alert">{ordersError}</p>}
+        <button type="button" className="dashboard-text-button" disabled={ordersLoading} onClick={() => setOrdersReload(value => value + 1)}>Atualizar encomendas</button>
         {activeTab === 'overview' && <section aria-labelledby="overview-title">
-          <div className="panel-title-row"><div><p className="dashboard-eyebrow">Segunda-feira, 16 de novembro</p><h2 id="overview-title">Resumo do dia</h2></div><button type="button" className="dashboard-text-button" onClick={() => openPanel('orders')}>Ver encomendas <span aria-hidden="true">→</span></button></div>
+          <div className="panel-title-row"><div><p className="dashboard-eyebrow">{new Date().toLocaleDateString('pt-PT')}</p><h2 id="overview-title">Resumo do dia</h2></div><button type="button" className="dashboard-text-button" onClick={() => openPanel('orders')}>Ver encomendas <span aria-hidden="true">→</span></button></div>
           <div className="metric-grid">
             <article className="metric-card metric-highlight"><span className="metric-label">Por aceitar</span><strong>{orders.filter(order => order.status === 'pending').length}</strong><small>Encomendas novas</small></article>
             <article className="metric-card"><span className="metric-label">Em preparação</span><strong>{orders.filter(order => order.status === 'in_progress').length}</strong><small>Na cozinha agora</small></article>
@@ -349,7 +370,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
           </div>
           <div className="order-list full-order-list">{visibleOrders.map(order => <article className="order-card" key={order.id}>
             <button type="button" className="order-card-main" aria-expanded={selectedOrderId === order.id} onClick={() => setSelectedOrderId(selectedOrderId === order.id ? null : order.id)}>
-              <span className="order-card-id">{order.id}</span><span className="order-summary"><strong>{order.customer}</strong><small>{order.cake}</small></span><span className="order-date">{order.date}</span><StatusBadge status={order.status} /><span className="order-price">{formatPrice(order.amount)}</span>
+              <span className="order-card-id">{order.id}</span><span className="order-summary"><strong>{order.customer}</strong><small>{order.cake}</small></span><span className="order-date">{new Date(order.date).toLocaleString('pt-PT')}</span><StatusBadge status={order.status} /><span className="order-price">{formatPrice(order.amount)}</span>
             </button>
             {selectedOrderId === order.id && <div className="order-detail"><p><strong>Observações:</strong> {order.note}</p><div className="order-status-control"><label htmlFor={`status-${order.id}`}>Estado da encomenda</label><select id={`status-${order.id}`} value={order.status} onChange={event => setPendingOrderStatus({ orderId: order.id, status: event.target.value as OrderStatus })}>{Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div><small>Esta alteração é local e não será enviada ao cliente.</small></div>}
           </article>)}
@@ -432,6 +453,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
     onConfirm={() => void confirmRemoveUnit()}
   />}
   {pendingOrderStatus && <ConfirmationModal
+    busy={savingOrder}
     title="Confirmar alteração do estado?"
     description={`A encomenda ${pendingOrderStatus.orderId} ficará como “${statusLabels[pendingOrderStatus.status]}”. Este exemplo não atualiza uma encomenda real nem envia notificações.`}
     confirmLabel="Confirmar estado"

@@ -1,5 +1,9 @@
 # Project work log
 
+## 2026-11-17 - Connect dashboard orders to API
+
+Replaced demonstration orders with staff/admin API data. Added repository/service operations to list dashboard orders with customer, flavour, weight, format, price, status and creation date, and to update only the order status. Added protected dashboard listing and status routes, Portuguese loading/error states, refresh control and existing success/error toasts. Status changes update the UI only after persistence succeeds. Allowed statuses match the existing panel options; no transition restrictions were introduced. Customer order routes remain scoped to their own user. Typecheck and production build passed; live database/UI verification was not performed.
+
 ## 2026-11-17 - Recover order fulfillment while checking payment status
 
 When Stripe returned a successful payment but the order ID was still pending, the frontend waited on webhook delivery. The authenticated status endpoint now retrieves the PaymentIntent from Stripe and, if it succeeded, runs the same transaction used by the webhook. The transaction locks the payment row, verifies test mode/currency/amount, and only creates one order. The frontend now surfaces status endpoint errors in its error toast. Typecheck passed; live Stripe/database validation remains outstanding.
