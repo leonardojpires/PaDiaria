@@ -2,6 +2,7 @@
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { Toast } from '../../shared/components/Toast';
+import { Link } from 'react-router-dom';
 
 const key = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string | undefined;
 const stripeClient = key?.startsWith('pk_test_') ? loadStripe(key) : null;
@@ -133,7 +134,7 @@ function PaymentForm({ payment, onToast }: {
     if (orderId) onToast('success', `Pagamento confirmado. Encomenda nº ${orderId} em processo.`);
   }, [orderId, onToast]);
 
-  if (orderId) return <p className="payment-status" role="status">Pagamento confirmado. Encomenda nº {orderId} em processo.</p>;
+  if (orderId) return <><p className="payment-status" role="status">Pagamento confirmado. Encomenda nº {orderId} em processo.</p><Link className="button button-primary button-link full-width" to={'/encomendas/' + orderId}>Ver encomenda</Link></>;
   if (submitted) return <p className="payment-status" role="status">{message || 'Pagamento enviado. A aguardar confirmação…'}</p>;
 
   return <form onSubmit={async event => {

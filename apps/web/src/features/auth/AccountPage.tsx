@@ -75,7 +75,12 @@ export function AccountPage() {
           <div><dt>Peso</dt><dd>{order.weight.toLocaleString('pt-PT')} kg</dd></div>
           <div><dt>Formato</dt><dd>{order.format}</dd></div>
         </dl>
-        {order.status === 'accepted' && <div className="order-detail"><Link className="button button-primary button-link" to={'/encomendas/' + order.id + '/pagamento'}>Pagar encomenda</Link></div>}
+        <div className="account-order-actions">
+          {order.status === 'accepted' && <Link className="button button-primary button-link account-pay-button" to={'/encomendas/' + order.id + '/pagamento'}>Pagar encomenda</Link>}
+          <Link className="account-action-icon" to={'/encomendas/' + order.id} aria-label="Ver detalhes da encomenda" title="Ver detalhes da encomenda">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+          </Link>
+        </div>
       </article>)}</div>
       </section>)}
     </section>

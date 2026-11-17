@@ -682,3 +682,33 @@ Turned the boxed profile item into a toggle menu with account and logout actions
 
 ## Polish profile dropdown styling
 Removed the literal newline escape that appeared beside the profile control and refined the profile dropdown to use the site's existing paper, purple, border, and spacing styles. Web typecheck passes.
+
+## Customer order details page
+Added /encomendas/:orderId with the current user's order data, status, total, cake specifications, and accepted-order payment link. Existing ownership-protected API returns 404 for other users' orders; the page shows the shared not-found fallback. Profile cards and verified-payment success now link to the details page. Both workspace typechecks pass; no live browser validation was performed.
+
+## Compact profile order actions
+Replaced full-width payment and details links in profile order previews with compact card and eye SVG icons, native Portuguese tooltips, and accessible labels. No customer deletion action exists or was added. Web typecheck passed.
+
+## Restore payment text button
+Restored the profile order payment action as a regular primary Pagar encomenda button. The details action remains an icon. Web typecheck passed.
+
+## Compact left-aligned profile payment button
+Reduced the profile payment button to 34px height and aligned it to the left of the action row while keeping the details icon on the right. Web typecheck passed.
+
+## Vertically center profile order actions
+Corrected the order action row to use flex item alignment, vertically centering its payment button and details icon. Web typecheck and diff check pass.
+
+## Keep profile order actions grouped at the left
+The auto right margin on the payment button separated it from the details icon. Removed that margin and aligned the action group to the left, keeping both controls vertically centered together. Web typecheck passes.
+
+## Center profile order action controls
+Updated the profile order action row to center both controls horizontally and vertically within the row, per clarification. Web typecheck passes.
+
+## Position profile order actions vertically within card
+Restored payment action to the left and details icon to the right. Both controls are positioned at the vertical midpoint of their order card, not centered horizontally. Web typecheck passes.
+
+## Restore profile order action row
+Restored the original bottom action row with payment button on the left and details icon on the right. Web typecheck passes.
+
+## Keep order details action at row end
+Aligned the profile action row to the left and gave the details icon an automatic left margin, so it stays at the far right whether or not a payment button is shown. Web typecheck passes.
