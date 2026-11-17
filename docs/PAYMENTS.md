@@ -1,0 +1,13 @@
+# Stripe test payments
+
+Apply `database/migrations/2026-11-17-002-add-payments.sql` after the catalog migrations. Configure `STRIPE_SECRET_KEY=sk_test_...` and `STRIPE_WEBHOOK_SECRET=whsec_...` in the API environment. Live keys and live events are rejected.
+
+The authenticated `POST /api/payments` endpoint confirms the current Ready configuration for payment. It accepts no price or draft from the browser: it reads the signed-in user's saved draft and current catalog prices. It returns a PaymentIntent client secret, ID, EUR amount in cents and currency. Only card payments are enabled. A repeated identical configuration and price uses the same Stripe idempotency key; starting an identical second purchase is not yet supported.
+
+The payment snapshot is persisted before returning the client secret. `POST /api/payments/webhook` verifies the signature using the raw request body. A successful test PaymentIntent must match the stored EUR amount. A transaction locks the payment, inserts the order and fillings, and records the order ID. Duplicate success events cannot create another order. Other event types are acknowledged without fulfillment; errors return 500 for Stripe retries. No order is created by browser confirmation.
+
+For local delivery run `stripe listen --events payment_intent.succeeded --forward-to localhost:3000/api/payments/webhook` and copy its signing secret into the API environment. Restart the API after changing configuration. For a hosted test endpoint, register that URL in Stripe Workbench with snapshot `payment_intent.succeeded` events and use its own signing secret.
+
+The current modal is still a placeholder. Stripe Elements/client confirmation is a separate frontend step. No card details should be posted to this API. Apply the migration before using these endpoints; no live Stripe call or database migration was performed during implementation.
+
+References: [PaymentIntent creation](https://docs.stripe.com/api/payment_intents/create), [signature verification and webhook delivery](https://docs.stripe.com/webhooks).

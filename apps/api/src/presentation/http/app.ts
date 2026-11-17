@@ -5,6 +5,7 @@ import { createAuthModule } from './auth-module.js';
 import { createCatalogModule } from './catalog-module.js';
 import { createOrderModule } from './order-module.js';
 import { createChatModule } from './chat-module.js';
+import { createPaymentModule } from './payment-module.js';
 
 export function createApp() {
   const app = express();
@@ -12,9 +13,11 @@ export function createApp() {
   const catalogModule = createCatalogModule(authModule);
   const orderModule = createOrderModule(authModule);
   const chatModule = createChatModule(authModule);
+  const payments = createPaymentModule(chatModule.service, authModule);
 
   app.disable('x-powered-by');
   app.use(helmet());
+  app.use('/api/payments/webhook', payments.webhook);
   app.use(express.json({ limit: '20kb' }));
   app.use(cookieParser());
 
@@ -23,6 +26,7 @@ export function createApp() {
   app.use('/api/catalog', catalogModule.router);
   app.use('/api/orders', orderModule.router);
   app.use('/api/chat', chatModule.router);
+  app.use('/api/payments', payments.router);
 
   app.use((_request, response) => response.status(404).json({ message: 'Recurso não encontrado.' }));
   return app;

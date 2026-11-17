@@ -1,5 +1,15 @@
 # Project work log
 
+## 2026-11-17 - Stripe payment creation and verified fulfillment
+
+Added authenticated payment creation from the server's Ready chat draft and current database prices, card-only EUR test PaymentIntents, and a durable payment snapshot migration. Registered the raw-body webhook before JSON parsing, verified Stripe signatures, rejected live events, checked paid amount/currency, and fulfilled orders transactionally with a payment row lock and duplicate protection. Only test secret keys are accepted. Added webhook environment configuration and setup instructions in `docs/PAYMENTS.md`.
+
+Validation: both workspace typechecks passed. No live Stripe request or database migration was run. The frontend modal remains a placeholder pending Elements integration. Identical draft/price submissions reuse the Stripe idempotency key; a separate identical repeat purchase workflow remains unsupported.
+
+## 2026-11-17 - Simplify payment module layout
+
+Reorganized `payment-module.ts` with grouped imports, named router handlers, clear blank-line separation, and descriptive intermediate names. Reused catalog repository instances and expanded the payment and webhook flows for readability. Kept server-side price calculation, Stripe test-mode signature checks, transaction handling, and duplicate fulfillment protection. Validation: both workspace typechecks passed; `git diff --check` was clean.
+
 ## 2026-11-16 - Add managed stock units to catalog items
 
 **Request:** Replace vague stock quantities with a unit field and add a dashboard panel for staff/admin to manage stock units.

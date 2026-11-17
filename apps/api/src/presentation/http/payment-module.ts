@@ -1,0 +1,184 @@
+import { createHash } from 'node:crypto';
+import express from 'express';
+import type Stripe from 'stripe';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { AuthorizeUser } from '../../application/auth/authorize-user.js';
+import type { ChatDraft, ChatService } from '../../application/chat/chat-service.js';
+import { MysqlCakePricingRepository } from '../../infrastructure/database/mysql-cake-pricing-repository.js';
+import { MysqlFillingRepository } from '../../infrastructure/database/mysql-filling-repository.js';
+import { MysqlFlavourRepository } from '../../infrastructure/database/mysql-flavour-repository.js';
+import { MysqlFrostingRepository } from '../../infrastructure/database/mysql-frosting-repository.js';
+import { pool } from '../../infrastructure/database/pool.js';
+import { getStripeClient } from '../../infrastructure/payments/stripe-client.js';
+import type { createAuthCookie } from './auth-cookie.js';
+import { requireRoles } from './auth-middleware.js';
+
+type Auth = { authorizeUser: AuthorizeUser; authCookie: ReturnType<typeof createAuthCookie> };
+
+interface PaymentRow extends RowDataPacket {
+  id: string;
+  user_id: number;
+  draft: string | ChatDraft;
+  amount: number;
+  order_id: number | null;
+}
+
+const flavours = new MysqlFlavourRepository();
+const fillings = new MysqlFillingRepository();
+const frostings = new MysqlFrostingRepository();
+const pricing = new MysqlCakePricingRepository();
+
+function createPaymentRouter(chat: ChatService, auth: Auth) {
+  const router = express.Router();
+  const customerOnly = requireRoles(auth.authorizeUser, auth.authCookie, ['customer', 'staff', 'admin']);
+
+  router.post('/', customerOnly, async (_request, response) => {
+    response.setHeader('Cache-Control', 'no-store');
+
+    try {
+      const userId = response.locals.authenticatedUser.id as number;
+      const { state, draft } = await chat.current(userId);
+
+      if (state !== 'ready') {
+        response.status(400).json({ message: 'Complete as especificações do bolo antes de pagar.' });
+        return;
+      }
+
+      const flavour = await flavours.findById(draft.flavourId!);
+      const selectedFillings = await Promise.all(draft.fillingIds!.map(id => fillings.findById(id)));
+      const frosting = draft.frostingId === null ? null : await frostings.findById(draft.frostingId!);
+
+      if (!flavour || selectedFillings.some(item => !item) || (draft.frostingId !== null && !frosting)) {
+        response.status(400).json({ message: 'Um artigo selecionado já não está disponível.' });
+        return;
+      }
+
+      const pricePerKg = await pricing.getPricePerKg();
+      const addOnPrices = [flavour, ...selectedFillings, frosting]
+        .reduce((total, item) => total + Math.round((item?.price ?? 0) * 100), 0);
+      const weightPrice = Math.round(Math.round(draft.weight! * 100) * Math.round(pricePerKg * 100) / 100);
+      const amount = weightPrice + addOnPrices;
+
+      if (amount < 50 || amount > 99999999) {
+        response.status(400).json({ message: 'O total deve estar entre 0,50 € e 999 999,99 €.' });
+        return;
+      }
+
+      // Stripe reuses the PaymentIntent if this request is retried.
+      const idempotencyKey = createHash('sha256')
+        .update(JSON.stringify({ userId, draft, amount }))
+        .digest('hex');
+      const intent = await getStripeClient().paymentIntents.create(
+        { amount, currency: 'eur', payment_method_types: ['card'] },
+        { idempotencyKey },
+      );
+
+      await pool.execute(
+        'INSERT IGNORE INTO payments (id, user_id, draft, amount) VALUES (?, ?, ?, ?)',
+        [intent.id, userId, JSON.stringify(draft), amount],
+      );
+
+      response.status(201).json({
+        clientSecret: intent.client_secret,
+        paymentIntentId: intent.id,
+        amount,
+        currency: 'eur',
+      });
+    } catch (error) {
+      console.error('Payment creation failed:', error instanceof Error ? error.message : 'Unknown error');
+      response.status(503).json({ message: 'Não foi possível preparar o pagamento.' });
+    }
+  });
+
+  return router;
+}
+
+function createWebhookRouter() {
+  const router = express.Router();
+
+  router.post('/', express.raw({ type: 'application/json', limit: '1mb' }), async (request, response) => {
+    const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+
+    if (!secret) {
+      response.sendStatus(503);
+      return;
+    }
+
+    let event: Stripe.Event;
+    try {
+      event = getStripeClient().webhooks.constructEvent(
+        request.body,
+        request.get('stripe-signature') ?? '',
+        secret,
+      );
+    } catch {
+      response.status(400).json({ message: 'Assinatura Stripe inválida.' });
+      return;
+    }
+
+    if (event.livemode) {
+      response.sendStatus(400);
+      return;
+    }
+
+    if (event.type !== 'payment_intent.succeeded') {
+      response.sendStatus(200);
+      return;
+    }
+
+    const intent = event.data.object;
+    const connection = await pool.getConnection();
+
+    try {
+      await connection.beginTransaction();
+
+      const [rows] = await connection.execute<PaymentRow[]>(
+        'SELECT * FROM payments WHERE id = ? FOR UPDATE',
+        [intent.id],
+      );
+      const payment = rows[0];
+
+      if (!payment) throw new Error('Payment snapshot is missing.');
+      if (intent.currency !== 'eur' || intent.amount !== payment.amount || intent.amount_received !== payment.amount) {
+        throw new Error('Payment amount mismatch.');
+      }
+
+      if (payment.order_id === null) {
+        const draft = typeof payment.draft === 'string'
+          ? JSON.parse(payment.draft) as ChatDraft
+          : payment.draft;
+        const [result] = await connection.execute<ResultSetHeader>(
+          'INSERT INTO orders (user_id, flavour_id, frosting_id, weight, payment_type, format, price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [payment.user_id, draft.flavourId!, draft.frostingId ?? null, draft.weight!, 'card', draft.format!, payment.amount / 100, 'pending'],
+        );
+
+        for (const fillingId of draft.fillingIds!) {
+          await connection.execute(
+            'INSERT INTO order_fillings (order_id, filling_id) VALUES (?, ?)',
+            [result.insertId, fillingId],
+          );
+        }
+
+        await connection.execute('UPDATE payments SET order_id = ? WHERE id = ?', [result.insertId, intent.id]);
+      }
+
+      await connection.commit();
+      response.sendStatus(200);
+    } catch (error) {
+      await connection.rollback();
+      console.error('Stripe fulfillment failed:', error instanceof Error ? error.message : 'Unknown error');
+      response.sendStatus(500);
+    } finally {
+      connection.release();
+    }
+  });
+
+  return router;
+}
+
+export function createPaymentModule(chat: ChatService, auth: Auth) {
+  return {
+    router: createPaymentRouter(chat, auth),
+    webhook: createWebhookRouter(),
+  };
+}

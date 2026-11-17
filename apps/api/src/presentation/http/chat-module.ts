@@ -26,5 +26,5 @@ export function createChatModule(auth: { authorizeUser: AuthorizeUser; authCooki
     },
   );
 
-  return { router: createChatRouter(service, auth.authorizeUser, auth.authCookie) };
+  return { service, router: createChatRouter(service, auth.authorizeUser, auth.authCookie) };
 }
