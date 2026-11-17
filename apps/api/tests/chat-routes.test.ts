@@ -78,3 +78,23 @@ test('provider failures return a safe retryable response', async () => {
   assert.equal(response.status, 503);
   assert.equal(JSON.stringify(response.body).includes('secret'), false);
 });
+
+test('provider connection failures tell the user to check connectivity', async () => {
+  const repository: CatalogItemRepository<CatalogItem> = {
+    async findAll() { return []; }, async findById() { return null; },
+    async create() { throw new Error(); }, async update() { throw new Error(); }, async delete() {},
+  };
+  const service = new ChatService(repository, repository, repository, async () => {
+    const { ChatProviderConnectionError } = await import('../src/infrastructure/chat/groq-chat-interpreter.js');
+    throw new ChatProviderConnectionError('Não foi possível ligar ao serviço do assistente. Verifique a ligação à internet e tente novamente.');
+  });
+  const app = express();
+  app.use(express.json());
+  app.use(cookieParser());
+  const authorizeUser = { async execute() { return { id: 1 }; } } as unknown as AuthorizeUser;
+  const cookie = createAuthCookie({ NODE_ENV: 'test', JWT_SECRET: 'a'.repeat(64), JWT_EXPIRES_IN_SECONDS: '900' });
+  app.use('/api/chat', createChatRouter(service, authorizeUser, cookie));
+  const response = await request(app).post('/api/chat/messages').set('Cookie', 'access_token=test').send({ message: 'Olá' });
+  assert.equal(response.status, 503);
+  assert.match(response.body.message, /Verifique a ligação à internet/);
+});

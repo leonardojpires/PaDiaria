@@ -4,6 +4,7 @@ import { ChatInputError, type ChatService } from '../../application/chat/chat-se
 import type { AuthorizeUser } from '../../application/auth/authorize-user.js';
 import type { createAuthCookie } from './auth-cookie.js';
 import { requireRoles } from './auth-middleware.js';
+import { ChatProviderConnectionError } from '../../infrastructure/chat/groq-chat-interpreter.js';
 
 export function createChatRouter(
   service: ChatService,
@@ -23,9 +24,12 @@ export function createChatRouter(
       return;
     }
 
-    console.log(error);
     // Do not expose provider responses, credentials or database errors.
-    response.status(503).json({ message: 'O assistente está indisponível de momento. Tente novamente.' });
+    const message = error instanceof ChatProviderConnectionError
+      ? error.message
+      : 'O assistente está indisponível de momento. Tente novamente.';
+    console.error('Chat request failed:', error instanceof Error ? error.name : 'Unknown error');
+    response.status(503).json({ message });
   }
 
   router.get('/', async (_request, response) => {

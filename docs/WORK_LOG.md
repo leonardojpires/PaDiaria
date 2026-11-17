@@ -500,3 +500,21 @@ These sources demonstrate a direct completion request with system/user messages 
 **Documentation:** Replaced the seed placeholder README with prerequisites, individual db:run commands, demo accounts, sample-data meaning and rerun limitations. Updated DATABASE.md to distinguish optional development seeds from the schema/migration, which still create no seed values. Catalog seeding requires the stock-unit migration; users-only seeding requires just the users table. Each file is an atomic InnoDB insert statement, but separate file executions are not one transaction. Concurrent catalog seeding is unsupported because catalog names have no unique constraint.
 
 **Validation:** Checked all five files contain one INSERT and NOT EXISTS and no destructive statements; verified the SQL bcrypt hash matches the documented demo password using the installed bcrypt package. Reviewed table/column names and foreign-key lookup against schema and migration. git diff --check passed. SQL was not executed against MySQL and no database was populated in this task. No Prettier was run.
+
+## 2026-11-17 - Ground chat answers in catalog and remove payment choice
+
+**Request:** Fix raw frostingId output and unsupported flavour availability claims; remove payment selection from chat as the owner specified that choice belongs in the payment area.
+
+**Changes:** Removed paymentType from the chat draft and question sequence; format now completes the draft. The interpreter receives a fresh, Portuguese-labelled snapshot of flavour/filling/frosting names on every text message. Catalog intent replies are assembled from that snapshot; generated availability prose is ignored, and absent names are described as not in the catalog. The prompt treats catalog as the only item source and avoids equating catalog presence with stock. Added a fallback replacing leaked internal field names. Updated UI, tests and CHAT.md.
+
+**Validation:** Typecheck and production builds pass. Focused tests now cover current catalog snapshots, database-derived catalog replies, missing items and field-name cleanup; latest test execution could not run due the environment's approval usage limit. No live Groq request was possible.
+
+## 2026-11-17 - Report Groq network failure clearly
+
+**Request:** Resolve the assistant connection error caused by ENOTFOUND api.groq.com.
+
+**Finding:** This DNS error means the API runtime cannot resolve Groq's hostname. It is a network/DNS issue; invalid credentials would return an HTTP authentication response instead. Catalog/text selections already skip Groq in ChatService; starting the conversation and plain-language chat messages require the provider.
+
+**Changes:** Catch the SDK's APIConnectionError and return a short Portuguese message asking the user to check internet connectivity. Removed console.log(error), which printed the full SDK stack and nested cause, and log only the error type. Added regression tests for the connection error mapping and HTTP response. No bypass or fabricated assistant intent was added.
+
+**Validation:** npm run typecheck passed. Production build and git diff --check passed. Tests were not run because the same approval usage limit blocked their execution. Live DNS and Groq access remain unverified from the user's machine.

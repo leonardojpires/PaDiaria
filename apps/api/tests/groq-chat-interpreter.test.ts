@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Groq from 'groq-sdk';
-import { GroqChatInterpreter } from '../src/infrastructure/chat/groq-chat-interpreter.js';
+import { ChatProviderConnectionError, GroqChatInterpreter } from '../src/infrastructure/chat/groq-chat-interpreter.js';
 
 test('Groq adapter sends server context and validates structured output', async () => {
   let content = JSON.stringify({ intent: 'question', message: 'Como posso ajudar?' });
@@ -56,4 +56,21 @@ test('Groq adapter sends server context and validates structured output', async 
   finishReason = 'stop';
   content = '';
   await assert.rejects(send(), /Não foi possível/);
+});
+
+test('Groq connection failures return a short actionable error', async () => {
+  const client = new Groq({
+    apiKey: 'test-only',
+    maxRetries: 0,
+    fetch: async () => { throw Object.assign(new Error('DNS lookup failed'), { code: 'ENOTFOUND' }); },
+  });
+  const interpreter = new GroqChatInterpreter(client, 'test-model');
+
+  await assert.rejects(
+    interpreter.interpret('Olá', {
+      state: 'answering', draft: {},
+      catalog: { flavours: [], fillings: [], frosting: [] },
+    }),
+    ChatProviderConnectionError,
+  );
 });

@@ -1,4 +1,4 @@
-import type Groq from 'groq-sdk';
+import Groq from 'groq-sdk';
 import type { ChatInterpreterContext, ChatInterpretation } from '../../application/chat/chat-service.js';
 
 const instructions = `És o assistente da PaDiaria. Responde em português.
@@ -16,6 +16,8 @@ Usa apenas termos naturais: sabor, recheios, cobertura, peso e formato. Nunca mo
 Não perguntes pelo método de pagamento: será escolhido na área de pagamento.
 Não cries encomendas, não efetues pagamentos nem afirmes que foram realizados.
 O servidor valida as escolhas e gere o rascunho. Nunca alteres o contexto. Usa apenas intent, message e, para catalog, category.`;
+
+export class ChatProviderConnectionError extends Error {}
 
 export class GroqChatInterpreter {
   constructor(private readonly client: Groq, private readonly model: string) {
@@ -42,7 +44,9 @@ export class GroqChatInterpreter {
         coberturas: context.catalog.frosting.map(item => item.name),
       },
     };
-    const completion = await this.client.chat.completions.create({
+    let completion;
+    try {
+      completion = await this.client.chat.completions.create({
       model: this.model,
       temperature: 0,
       max_completion_tokens: 800,
@@ -51,7 +55,13 @@ export class GroqChatInterpreter {
         { role: 'system', content: instructions },
         { role: 'user', content: JSON.stringify({ context: customerContext, message }) },
       ],
-    });
+      });
+    } catch (error) {
+      if (error instanceof Groq.APIConnectionError) {
+        throw new ChatProviderConnectionError('Não foi possível ligar ao serviço do assistente. Verifique a ligação à internet e tente novamente.');
+      }
+      throw error;
+    }
     const choice = completion.choices[0];
     if (choice?.finish_reason !== 'stop' || !choice.message.content) {
       throw new Error('Não foi possível interpretar a mensagem. Tente novamente.');
