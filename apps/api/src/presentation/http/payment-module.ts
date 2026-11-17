@@ -115,12 +115,23 @@ function createPaymentRouter(chat: ChatService, auth: Auth) {
       }
       const amount = Math.round(Number(order.price) * 100);
       if (!Number.isSafeInteger(amount) || amount < 50 || amount > 99999999) { response.sendStatus(400); return; }
-      const intent = await getStripeClient().paymentIntents.create(
+      const createdIntent = await getStripeClient().paymentIntents.create(
         { amount, currency: 'eur', payment_method_types: ['card'] },
         { idempotencyKey: 'order-' + orderId + '-' + amount },
       );
+      // An idempotent creation response can describe the intent before it was paid.
+      const intent = await getStripeClient().paymentIntents.retrieve(createdIntent.id);
       await pool.execute('INSERT IGNORE INTO payments (id, user_id, draft, amount, order_id) VALUES (?, ?, ?, ?, ?)',
         [intent.id, userId, '{}', amount, orderId]);
+      if (intent.status === 'succeeded') {
+        await createOrderForSuccessfulPayment(intent);
+        response.status(409).json({ message: 'Esta encomenda já se encontra paga. Consulte os detalhes no seu perfil.' });
+        return;
+      }
+      if (intent.status === 'canceled') {
+        response.status(409).json({ message: 'Este pagamento foi cancelado. Contacte a pastelaria.' });
+        return;
+      }
       response.json({ clientSecret: intent.client_secret, paymentIntentId: intent.id, amount });
     } catch (error) {
       console.error('Order payment preparation failed:', error instanceof Error ? error.message : 'Unknown error');

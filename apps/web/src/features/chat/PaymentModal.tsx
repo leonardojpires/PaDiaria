@@ -51,9 +51,10 @@ export function PaymentModal({ flavour, fillings, frosting, orderId, onClose }: 
 
     try {
       setPayment(await requestPayment(orderId ? `/orders/${orderId}` : '', 'POST'));
-    } catch {
-      setError('Não foi possível preparar o pagamento. Tente novamente.');
-      showToast('error', 'Não foi possível preparar o pagamento.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Não foi possível preparar o pagamento. Tente novamente.';
+      setError(message);
+      showToast('error', message);
     } finally {
       setLoading(false);
     }
@@ -160,7 +161,12 @@ function PaymentForm({ payment, onToast }: {
       setBusy(false);
     }
   }}>
-    <PaymentElement />
+    <PaymentElement onLoadError={event => {
+      console.error('Stripe Payment Element load failed:', event.error.message);
+      const message = 'Não foi possível carregar o formulário de pagamento. Atualize a página ou tente novamente mais tarde.';
+      setMessage(message);
+      onToast('error', message);
+    }} />
     <p>Total: {new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(payment.amount / 100)}</p>
     {message && <p className="form-message error-message" role="alert">{message}</p>}
     <button className="button button-primary" disabled={!stripe || busy}>

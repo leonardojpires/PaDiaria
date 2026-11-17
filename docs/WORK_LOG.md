@@ -715,3 +715,9 @@ Aligned the profile action row to the left and gave the details icon an automati
 
 ## Align every profile details icon to the right
 Applied an automatic left margin to the details icon within the action row, so orders without a payment button also place it at the right edge. Removed malformed leftover CSS escape text from previous alignment edits. Web typecheck passed.
+
+## Handle Stripe form loading errors
+Added Payment Element load error reporting without logging client secrets and prevents rendering a reused already-successful or canceled PaymentIntent. A 400 session response alone does not establish the Stripe cause; its response body or newly logged message is needed. Both typechecks passed.
+
+## Fix terminal Stripe intent initialization
+The order payment creation endpoint now retrieves the live PaymentIntent after idempotent creation, rather than relying on the replayed initial status. Existing terminal-state checks prevent returning its client secret to Elements and verified successes reconcile the existing order. Preparation errors now display the API message. Both typechecks passed; no live payment was sent.
