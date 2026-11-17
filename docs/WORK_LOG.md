@@ -1,5 +1,15 @@
 # Project work log
 
+## 2026-11-17 - Create reusable Codex scaffolding prompt guide
+
+**Request:** Analyze the codebase's technical structure and patterns, excluding its business rules, then create prompts to guide Codex in scaffolding a different project with the same architecture and stack under incremental human review.
+
+**Analysis:** Reviewed workspace manifests and TypeScript settings; architecture/database/domain documentation; API composition, domain, application, MySQL repository, HTTP controller/route, and startup examples; frontend entry/router/API/features; and representative unit/repository tests. The reference is an npm-workspace TypeScript monorepo with a React/Vite/Tailwind frontend and a Node/Express API, layered domain/application/infrastructure/presentation responsibilities, manual constructor/factory dependency injection, and parameterized MySQL2 SQL without an ORM. The guide explicitly distinguishes stable patterns from project-specific details and current imperfections.
+
+**Changes:** Added `docs/CODEX_SCAFFOLDING_PROMPTS.md` with a comprehensive technical reference and copy/paste prompts for repository inspection/planning, initial scaffold, MySQL foundation, one vertical feature at a time, stage review, documentation closeout, and fast controlled continuation. It excludes bakery business rules and asks the new project's requirements/ER model to be supplied separately.
+
+**Validation:** Read the referenced representative source/docs and checked the new guide's sections, paths, stage boundaries, stack, query guidance, dependency direction, and validation instructions. No tests/build were run because this is a documentation-only task. No Prettier was run.
+
 ## 2026-11-17 - Nodemailer acceptance email
 
 Installed Nodemailer and its TypeScript types. Added an application email contract, reusable lazy SMTP transport, Portuguese acceptance message, and recipient lookup from the order owner's stored account. Staff acceptance saves status first, sends the message, then records `accepted_email_sent_at` through a new migration. SMTP failures return an explicit result so the dashboard updates the saved status but shows an error toast and offers retry. Repeat acceptance skips email when a sent timestamp exists. Payment links remain a placeholder. Added SMTP environment examples and `docs/EMAIL.md`, including delivery/retry limitations. No external email was sent and the migration was not applied. Validation: both workspace typechecks and production builds passed; diff whitespace check passed.
@@ -721,3 +731,6 @@ Added Payment Element load error reporting without logging client secrets and pr
 
 ## Fix terminal Stripe intent initialization
 The order payment creation endpoint now retrieves the live PaymentIntent after idempotent creation, rather than relying on the replayed initial status. Existing terminal-state checks prevent returning its client secret to Elements and verified successes reconcile the existing order. Preparation errors now display the API message. Both typechecks passed; no live payment was sent.
+
+## Declare web build tool dependencies
+Vercel's web-root build could not find tsc because TypeScript was only declared at the repository root. Declared TypeScript and Node types in the web workspace and lockfile so installing the web workspace includes its build/typecheck tools. Local web typecheck passes. npm install could not reach the registry in this environment, so the existing locked versions were referenced directly.

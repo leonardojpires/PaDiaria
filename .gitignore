@@ -8,3 +8,4 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+/docs/CODEX_SCAFFOLDING_PROMPTS.md
