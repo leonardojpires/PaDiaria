@@ -415,7 +415,8 @@ a { color: inherit; }
 .profile-menu-items a:hover, .profile-menu-items .nav-logout:hover { background: var(--purple-pale); color: var(--purple-dark); }
 .account-order-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 16px; border-top: 1px solid var(--line); background: #fdfcfd; }
 .account-action-icon { display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--purple-dark); text-decoration: none; }
-.account-action-icon { margin-left: 0; }.account-action-icon:hover { border-color: #d7d2f7; background: var(--purple-pale); }\n.account-order-actions:has(.account-pay-button) { display: contents; }\n.order-card:has(.account-order-actions) { position: relative; }
+.account-order-actions > .account-action-icon { margin-left: auto; }
+.account-action-icon:hover { border-color: #d7d2f7; background: var(--purple-pale); }
 .account-pay-button { min-height: 34px; margin: 0; padding: 0 12px; font-size: 12px; }
 
 

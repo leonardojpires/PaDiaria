@@ -712,3 +712,6 @@ Restored the original bottom action row with payment button on the left and deta
 
 ## Keep order details action at row end
 Aligned the profile action row to the left and gave the details icon an automatic left margin, so it stays at the far right whether or not a payment button is shown. Web typecheck passes.
+
+## Align every profile details icon to the right
+Applied an automatic left margin to the details icon within the action row, so orders without a payment button also place it at the right edge. Removed malformed leftover CSS escape text from previous alignment edits. Web typecheck passed.
