@@ -634,3 +634,9 @@ Removed the stray page heading. The payment page checks whether the signed-in us
 
 ## Fix payment UI text encoding
 Replaced mojibake Portuguese copy in the payment modal with UTF-8 text and removed empty separators when the order page shows no cake specification details. UTF-8 saved explicitly; workspace typechecks passed.
+
+## Dashboard paid orders overview
+Dashboard order data now includes a paid flag derived from the payment method saved only after verified Stripe success. The overview lists paid orders with customer, cake, and price, linking each row to its order details. Typechecks and diff whitespace checks pass.
+
+## Show recent payments as dashboard notifications
+Updated the overview to present paid orders as payment received notifications, including customer, order, cake and amount. The section is capped at the five most recent paid orders and links each notification to its order. Web typecheck and diff check pass.

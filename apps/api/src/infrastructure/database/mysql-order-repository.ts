@@ -48,14 +48,14 @@ export class MysqlOrderRepository implements OrderRepository {
 
   async findDashboardOrders(): Promise<DashboardOrder[]> {
     const [rows] = await this.database.execute<RowDataPacket[]>(
-      `SELECT o.id, u.name AS customer, f.name AS flavour, o.weight, o.format, o.price, o.status, o.created_at
+      `SELECT o.id, u.name AS customer, f.name AS flavour, o.weight, o.format, o.price, o.status, o.payment_type, o.created_at
        FROM orders o JOIN users u ON u.id = o.user_id JOIN flavours f ON f.id = o.flavour_id
        ORDER BY o.id DESC`,
     );
     return rows.map(row => ({
       id: String(row.id), customer: row.customer,
       cake: `${row.flavour} · ${Number(row.weight).toLocaleString('pt-PT')} kg`,
-      amount: Number(row.price), status: row.status,
+      amount: Number(row.price), paid: row.payment_type === 'card', status: row.status,
       date: new Date(row.created_at).toISOString(), note: row.format,
     }));
   }

@@ -14,6 +14,7 @@ interface BakeryOrder {
   cake: string;
   date: string;
   amount: number;
+  paid: boolean;
   status: OrderStatus;
   note: string;
 }
@@ -358,6 +359,12 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
             <article className="metric-card"><span className="metric-label">Concluídas esta semana</span><strong>18</strong><small>+3 face à semana passada</small></article>
             <article className="metric-card"><span className="metric-label">Artigos no catálogo</span><strong>{allCatalogItems.length}</strong><small>Sabores, coberturas e recheios</small></article>
           </div>
+          <section className="dashboard-section recent-orders" aria-labelledby="paid-orders-title">
+            <div className="panel-title-row"><div><p className="dashboard-eyebrow">Notificações</p><h2 id="paid-orders-title">Encomendas pagas recentemente</h2></div><button type="button" className="dashboard-text-button" onClick={() => openPanel('orders')}>Ver encomendas</button></div>
+            <div className="order-list">{orders.filter(order => order.paid).slice(0, 5).map(order => <button type="button" className="order-row" key={order.id} onClick={() => { setSelectedOrderId(order.id); openPanel('orders'); }}>
+              <span aria-hidden="true">🔔</span><span className="order-summary"><strong>Pagamento recebido · encomenda #{order.id}</strong><small>{order.customer} · {order.cake}</small></span><span className="order-price">{formatPrice(order.amount)}</span>
+            </button>)}{!orders.some(order => order.paid) && <p className="empty-state">Ainda não há notificações de pagamento.</p>}</div>
+          </section>
           <section className="dashboard-section recent-orders" aria-labelledby="recent-orders-title">
             <div className="panel-title-row"><div><p className="dashboard-eyebrow">Acompanhe os pedidos</p><h2 id="recent-orders-title">Encomendas recentes</h2></div><button type="button" className="dashboard-text-button" onClick={() => openPanel('orders')}>Ver todas <span aria-hidden="true">→</span></button></div>
             <div className="order-list">{orders.slice(0, 4).map(order => <button type="button" className="order-row" key={order.id} onClick={() => { setSelectedOrderId(order.id); openPanel('orders'); }}>

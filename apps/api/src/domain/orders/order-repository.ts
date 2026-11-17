@@ -17,6 +17,7 @@ export interface DashboardOrder {
   customer: string;
   cake: string;
   amount: number;
+  paid: boolean;
   status: string;
   date: string;
   note: string;
