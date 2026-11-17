@@ -185,7 +185,7 @@ function Conversation() {
       </aside>
     </div>
 
-    {paymentConfirmationOpen && <PaymentModal draft={draft} flavour={flavourName} fillings={fillingNames} totalPrice={estimatedPrice}
+    {paymentConfirmationOpen && <PaymentModal flavour={flavourName} fillings={fillingNames}
       frosting={frostingName} onClose={() => setPaymentConfirmationOpen(false)} />}
   </main>;
 }

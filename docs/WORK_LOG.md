@@ -1,5 +1,21 @@
 # Project work log
 
+## 2026-11-17 - Recover order fulfillment while checking payment status
+
+When Stripe returned a successful payment but the order ID was still pending, the frontend waited on webhook delivery. The authenticated status endpoint now retrieves the PaymentIntent from Stripe and, if it succeeded, runs the same transaction used by the webhook. The transaction locks the payment row, verifies test mode/currency/amount, and only creates one order. The frontend now surfaces status endpoint errors in its error toast. Typecheck passed; live Stripe/database validation remains outstanding.
+
+## 2026-11-17 - Clarify payment result in modal
+
+Removed test-card instructions and test wording from the payment modal. The authenticated payment status endpoint now includes the current Stripe PaymentIntent status; the modal distinguishes payment failure, approved payment awaiting webhook fulfillment, and confirmed order. The success toast and confirmation appear only after the order ID is available. Validation: typecheck passed; no live payment test was run.
+
+## 2026-11-17 - Add payment operation toasts
+
+Used the shared Toast component in the payment modal. Preparation and Stripe confirmation failures now show error toasts; success appears only after the authenticated status check reports the order created by the verified webhook. Typecheck and production build passed.
+
+## 2026-11-17 - Connect Stripe Elements and verified order confirmation
+
+Installed the official Stripe React and browser SDK packages. Replaced placeholder card inputs with the Payment Element, server-calculated total, test-card instructions, loading/error handling, and card confirmation. Added an authenticated payment status route that checks payment ownership. The frontend waits for its order ID rather than treating browser payment success as order creation. Existing webhook signature verification, amount checks, transaction and duplicate protection perform fulfillment. Added the frontend publishable-key example and updated payment setup documentation. Both workspace typechecks passed. Live Stripe/browser/database testing was not performed; configuration and migration are required.
+
 ## 2026-11-17 - Stripe payment creation and verified fulfillment
 
 Added authenticated payment creation from the server's Ready chat draft and current database prices, card-only EUR test PaymentIntents, and a durable payment snapshot migration. Registered the raw-body webhook before JSON parsing, verified Stripe signatures, rejected live events, checked paid amount/currency, and fulfilled orders transactionally with a payment row lock and duplicate protection. Only test secret keys are accepted. Added webhook environment configuration and setup instructions in `docs/PAYMENTS.md`.

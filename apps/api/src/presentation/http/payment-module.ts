@@ -23,6 +23,54 @@ interface PaymentRow extends RowDataPacket {
   order_id: number | null;
 }
 
+async function createOrderForSuccessfulPayment(intent: Stripe.PaymentIntent): Promise<number> {
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [rows] = await connection.execute<PaymentRow[]>(
+      'SELECT * FROM payments WHERE id = ? FOR UPDATE',
+      [intent.id],
+    );
+    const payment = rows[0];
+
+    if (!payment) throw new Error('Payment snapshot is missing.');
+    if (intent.livemode || intent.currency !== 'eur' || intent.amount !== payment.amount || intent.amount_received !== payment.amount) {
+      throw new Error('Payment amount or mode mismatch.');
+    }
+
+    if (payment.order_id !== null) {
+      await connection.commit();
+      return payment.order_id;
+    }
+
+    const draft = typeof payment.draft === 'string'
+      ? JSON.parse(payment.draft) as ChatDraft
+      : payment.draft;
+    const [result] = await connection.execute<ResultSetHeader>(
+      'INSERT INTO orders (user_id, flavour_id, frosting_id, weight, payment_type, format, price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [payment.user_id, draft.flavourId!, draft.frostingId ?? null, draft.weight!, 'card', draft.format!, payment.amount / 100, 'pending'],
+    );
+
+    for (const fillingId of draft.fillingIds!) {
+      await connection.execute(
+        'INSERT INTO order_fillings (order_id, filling_id) VALUES (?, ?)',
+        [result.insertId, fillingId],
+      );
+    }
+
+    await connection.execute('UPDATE payments SET order_id = ? WHERE id = ?', [result.insertId, intent.id]);
+    await connection.commit();
+    return result.insertId;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 const flavours = new MysqlFlavourRepository();
 const fillings = new MysqlFillingRepository();
 const frostings = new MysqlFrostingRepository();
@@ -31,6 +79,26 @@ const pricing = new MysqlCakePricingRepository();
 function createPaymentRouter(chat: ChatService, auth: Auth) {
   const router = express.Router();
   const customerOnly = requireRoles(auth.authorizeUser, auth.authCookie, ['customer', 'staff', 'admin']);
+
+  router.get('/:id', customerOnly, async (request, response) => {
+    response.setHeader('Cache-Control', 'no-store');
+    try {
+      const [rows] = await pool.execute<PaymentRow[]>(
+        'SELECT order_id FROM payments WHERE id = ? AND user_id = ?',
+        [request.params.id as string, response.locals.authenticatedUser.id as number],
+      );
+      if (!rows[0]) { response.sendStatus(404); return; }
+      const intent = await getStripeClient().paymentIntents.retrieve(request.params.id as string);
+      let orderId = rows[0].order_id;
+      if (intent.status === 'succeeded' && orderId === null) {
+        orderId = await createOrderForSuccessfulPayment(intent);
+      }
+      response.json({ orderId, paymentStatus: intent.status });
+    } catch (error) {
+      console.error('Payment status check failed:', error instanceof Error ? error.message : 'Unknown error');
+      response.status(503).json({ message: 'Não foi possível consultar a encomenda.' });
+    }
+  });
 
   router.post('/', customerOnly, async (_request, response) => {
     response.setHeader('Cache-Control', 'no-store');
@@ -127,49 +195,12 @@ function createWebhookRouter() {
     }
 
     const intent = event.data.object;
-    const connection = await pool.getConnection();
-
     try {
-      await connection.beginTransaction();
-
-      const [rows] = await connection.execute<PaymentRow[]>(
-        'SELECT * FROM payments WHERE id = ? FOR UPDATE',
-        [intent.id],
-      );
-      const payment = rows[0];
-
-      if (!payment) throw new Error('Payment snapshot is missing.');
-      if (intent.currency !== 'eur' || intent.amount !== payment.amount || intent.amount_received !== payment.amount) {
-        throw new Error('Payment amount mismatch.');
-      }
-
-      if (payment.order_id === null) {
-        const draft = typeof payment.draft === 'string'
-          ? JSON.parse(payment.draft) as ChatDraft
-          : payment.draft;
-        const [result] = await connection.execute<ResultSetHeader>(
-          'INSERT INTO orders (user_id, flavour_id, frosting_id, weight, payment_type, format, price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          [payment.user_id, draft.flavourId!, draft.frostingId ?? null, draft.weight!, 'card', draft.format!, payment.amount / 100, 'pending'],
-        );
-
-        for (const fillingId of draft.fillingIds!) {
-          await connection.execute(
-            'INSERT INTO order_fillings (order_id, filling_id) VALUES (?, ?)',
-            [result.insertId, fillingId],
-          );
-        }
-
-        await connection.execute('UPDATE payments SET order_id = ? WHERE id = ?', [result.insertId, intent.id]);
-      }
-
-      await connection.commit();
+      await createOrderForSuccessfulPayment(intent);
       response.sendStatus(200);
     } catch (error) {
-      await connection.rollback();
       console.error('Stripe fulfillment failed:', error instanceof Error ? error.message : 'Unknown error');
       response.sendStatus(500);
-    } finally {
-      connection.release();
     }
   });
 
