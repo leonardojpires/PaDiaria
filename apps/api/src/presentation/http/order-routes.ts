@@ -40,7 +40,7 @@ export function createOrderRouter(service: OrderService, authorizeUser: Authoriz
     if (!Number.isInteger(id) || id <= 0 || id > 2147483647 || !['pending', 'accepted', 'in_progress', 'completed', 'rejected'].includes(status)) {
       response.status(400).json({ message: 'Indique uma encomenda e um estado válidos.' }); return;
     }
-    try { await service.updateStatus(id, status); response.sendStatus(204); }
+    try { response.json(await service.updateStatus(id, status)); }
     catch { response.status(500).json({ message: 'Não foi possível atualizar a encomenda.' }); }
   });
 

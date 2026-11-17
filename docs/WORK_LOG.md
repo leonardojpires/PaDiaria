@@ -1,5 +1,9 @@
 # Project work log
 
+## 2026-11-17 - Nodemailer acceptance email
+
+Installed Nodemailer and its TypeScript types. Added an application email contract, reusable lazy SMTP transport, Portuguese acceptance message, and recipient lookup from the order owner's stored account. Staff acceptance saves status first, sends the message, then records `accepted_email_sent_at` through a new migration. SMTP failures return an explicit result so the dashboard updates the saved status but shows an error toast and offers retry. Repeat acceptance skips email when a sent timestamp exists. Payment links remain a placeholder. Added SMTP environment examples and `docs/EMAIL.md`, including delivery/retry limitations. No external email was sent and the migration was not applied. Validation: both workspace typechecks and production builds passed; diff whitespace check passed.
+
 ## 2026-11-17 - Submit unpaid orders for staff acceptance
 
 The owner replaced the previous payment-first flow. Customer confirmation now posts to the authenticated orders endpoint, reads the complete draft from shared API chat memory, validates current catalog selections, calculates the price on the server, and creates an unpaid `pending` order. Payment method is null; apply migration `2026-11-17-003-allow-unpaid-orders.sql`. Confirmation retries in the same active conversation reuse its recorded order ID; this receipt is in API memory and clears with cancellation/restart, like drafts. Concurrent confirmation/chat requests are guarded. A later identical purchase should start a new configuration.
@@ -594,3 +598,14 @@ The customer chat uses the loaded catalog prices to show an interim subtotal and
 **Changes:** Chat option responses now include each database-backed catalog price. The checkbox UI shows the fixed add-on price beside every flavour, filling and frosting name; the weight prompt and summary show the base price per kg. The selected specification names in the summary and confirmation modal also include their prices.
 
 **Validation:** `npm run typecheck`, `npm run build`, and `git diff --check` passed. No database migration or tests were run.
+## 2026-11-17 - Diagnose order acceptance email failure
+
+**Request:** Resolve the SMTP delivery failure shown after accepting an order.
+
+**Finding:** The local API `.env` has blank `SMTP_HOST`, `SMTP_USER` and `SMTP_FROM`, so Nodemailer cannot build a valid outgoing email. The checked-in `.env.example` also contained credential-looking values and an invalid host; those have been replaced with safe placeholders and the Gmail SMTP hostname. Do not copy the previous sample password into any environment; revoke it if it was a real app password.
+
+**Changes:** Order email failures now log the error message and safe SMTP diagnostic fields (`code`, `command`, `responseCode`) with the order ID. This helps distinguish configuration, DNS, connection and SMTP rejection errors without logging SMTP credentials. No SMTP values were added to `.env`.
+
+**Validation:** API TypeScript typecheck and `git diff --check` passed. No message was sent because the local SMTP host, account and sender are not configured.
+
+**Follow-up:** The local SMTP values now pass format checks, while the runtime still reported the generic configuration error. Improved the validation message to identify only the invalid/missing setting names, which should expose stale or overridden runtime values without logging secrets.

@@ -2,6 +2,8 @@
 
 ## Current workflow: acceptance before payment
 
+Acceptance email is now implemented through Nodemailer; configure SMTP and apply the email migration as described in `docs/EMAIL.md`. The payment link remains a placeholder. This updates the email placeholder mentioned below.
+
 Customer confirmation now creates an unpaid pending order through `POST /api/orders`. Staff/admin accept it in the dashboard. Email and payment links are placeholders for a later implementation step. Apply `database/migrations/2026-11-17-003-allow-unpaid-orders.sql`; new orders have `payment_type = NULL`. The former `/api/payments` creation/status routes return 409 while the new payment-link workflow is pending. The webhook can still fulfill payments initiated under the previous flow. The Stripe instructions below describe that legacy flow, not the current customer confirmation path.
 
 Apply `database/migrations/2026-11-17-002-add-payments.sql` after the catalog migrations. Configure `STRIPE_SECRET_KEY=sk_test_...` and `STRIPE_WEBHOOK_SECRET=whsec_...` in the API environment. Live keys and live events are rejected.

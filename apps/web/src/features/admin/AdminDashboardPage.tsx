@@ -170,8 +170,11 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
       });
       if (!response.ok) throw new Error();
-    setOrders(current => current.map(order => order.id === orderId ? { ...order, status } : order));
-      setToast({ type: 'success', message: 'Estado da encomenda atualizado.' });
+      const result = await response.json();
+      setOrders(current => current.map(order => order.id === orderId ? { ...order, status } : order));
+      setToast(result.emailSent === false
+        ? { type: 'error', message: 'Encomenda aceite, mas o e-mail não foi enviado. Tente reenviar a confirmação.' }
+        : { type: 'success', message: status === 'accepted' ? 'Encomenda aceite. Confirmação enviada por e-mail.' : 'Estado da encomenda atualizado.' });
       setPendingOrderStatus(null);
     } catch { setToast({ type: 'error', message: 'Não foi possível atualizar a encomenda.' }); }
     finally { setSavingOrder(false); }
@@ -375,7 +378,10 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
             {selectedOrderId === order.id && <div className="order-detail">
               <p><strong>Formato:</strong> {order.note}</p>
               {order.status === 'pending' && <button type="button" className="button button-primary" disabled={savingOrder} onClick={() => setPendingOrderStatus({ orderId: order.id, status: 'accepted' })}>Aceitar encomenda</button>}
-              {order.status === 'accepted' && <p className="payment-status">Encomenda aceite. O envio do e-mail e do link de pagamento estará disponível numa próxima etapa.</p>}
+              {order.status === 'accepted' && <div className="payment-status">
+                <p>Encomenda aceite. O link de pagamento será disponibilizado posteriormente.</p>
+                <button type="button" className="dashboard-text-button" disabled={savingOrder} onClick={() => void changeOrderStatus(order.id, 'accepted')}>Reenviar confirmação se necessário</button>
+              </div>}
               <div className="order-status-control"><label htmlFor={`status-${order.id}`}>Estado da encomenda</label><select id={`status-${order.id}`} value={order.status} disabled={savingOrder} onChange={event => setPendingOrderStatus({ orderId: order.id, status: event.target.value as OrderStatus })}>{Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>
               <small>As alterações são guardadas na encomenda.</small>
             </div>}

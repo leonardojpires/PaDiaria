@@ -9,11 +9,13 @@ import { MysqlFlavourRepository } from '../../infrastructure/database/mysql-flav
 import { MysqlFillingRepository } from '../../infrastructure/database/mysql-filling-repository.js';
 import { MysqlFrostingRepository } from '../../infrastructure/database/mysql-frosting-repository.js';
 import { MysqlCakePricingRepository } from '../../infrastructure/database/mysql-cake-pricing-repository.js';
+import { MysqlUserRepository } from '../../infrastructure/database/mysql-user-repository.js';
+import { NodemailerOrderAcceptedEmail } from '../../infrastructure/email/nodemailer-order-accepted-email.js';
 
 type AuthCookie = ReturnType<typeof createAuthCookie>;
 
 export function createOrderModule(auth: { authorizeUser: AuthorizeUser; authCookie: AuthCookie }, chat: ChatService) {
-  const service = new OrderService(new MysqlOrderRepository());
+  const service = new OrderService(new MysqlOrderRepository(), new MysqlUserRepository(), new NodemailerOrderAcceptedEmail());
   const submitOrder = new SubmitOrder(chat, service, new MysqlFlavourRepository(), new MysqlFillingRepository(), new MysqlFrostingRepository(), new MysqlCakePricingRepository());
   const router = createOrderRouter(service, auth.authorizeUser, auth.authCookie, submitOrder);
   return { router };

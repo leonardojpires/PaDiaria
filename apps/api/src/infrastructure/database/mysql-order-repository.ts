@@ -35,6 +35,17 @@ function toOrder(row: OrderRow, fillingIds: number[]): Order {
 }
 
 export class MysqlOrderRepository implements OrderRepository {
+  async wasAcceptanceEmailSent(id: number): Promise<boolean> {
+    const [rows] = await this.database.execute<RowDataPacket[]>(
+      'SELECT accepted_email_sent_at FROM orders WHERE id = ?', [id],
+    );
+    return rows[0]?.accepted_email_sent_at != null;
+  }
+
+  async markAcceptanceEmailSent(id: number): Promise<void> {
+    await this.database.execute('UPDATE orders SET accepted_email_sent_at = CURRENT_TIMESTAMP WHERE id = ?', [id]);
+  }
+
   async findDashboardOrders(): Promise<DashboardOrder[]> {
     const [rows] = await this.database.execute<RowDataPacket[]>(
       `SELECT o.id, u.name AS customer, f.name AS flavour, o.weight, o.format, o.price, o.status, o.created_at

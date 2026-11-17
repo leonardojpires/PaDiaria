@@ -27,7 +27,7 @@ These instructions preserve the project owner's working preferences for future s
 
 - Use Groq as the chatbot provider for understanding user messages and guiding the conversation. Groq does not create, persist, or authorize orders.
 - The chatbot may gather order details and present a confirmation request to the user. Do not treat model output or a user confirmation as payment success.
-- Customer confirmation creates an unpaid order in `pending` state for staff/admin acceptance. Acceptance precedes payment; email and payment-link delivery remain a later stage.
+- Customer confirmation creates an unpaid order in `pending` state for staff/admin acceptance. Acceptance sends a confirmation email through Nodemailer; payment-link delivery remains a later stage.
 - Use Stripe as the payment gateway when the payment-link stage is implemented. Only a trusted backend Stripe result may mark payment successful; confirmation and acceptance never imply payment success.
 
 ## Language

@@ -1,5 +1,7 @@
 # SQL migrations
 
+`2026-11-17-004-order-acceptance-email.sql` adds the acceptance email sent timestamp. Apply before enabling acceptance emails; see `docs/EMAIL.md` for SMTP configuration.
+
 `2026-11-17-003-allow-unpaid-orders.sql` allows an unset payment method for orders submitted before acceptance. Apply before using the new confirmation flow.
 
 `2026-11-17-002-add-payments.sql` adds durable payment snapshots and the unique fulfilled order link. Apply after both catalog migrations before enabling Stripe payment endpoints.
