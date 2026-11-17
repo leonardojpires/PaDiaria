@@ -4,14 +4,30 @@ import type { AuthorizeUser } from '../../application/auth/authorize-user.js';
 import type { createAuthCookie } from './auth-cookie.js';
 import { createOrderController } from './order-controller.js';
 import { requireRoles } from './auth-middleware.js';
+import { OrderSubmissionError, type SubmitOrder } from '../../application/orders/submit-order.js';
+import { ChatInputError } from '../../application/chat/chat-service.js';
 
 type AuthCookie = ReturnType<typeof createAuthCookie>;
 
-export function createOrderRouter(service: OrderService, authorizeUser: AuthorizeUser, authCookie: AuthCookie): Router {
+export function createOrderRouter(service: OrderService, authorizeUser: AuthorizeUser, authCookie: AuthCookie, submitOrder?: SubmitOrder): Router {
   const router = Router();
   const controller = createOrderController(service);
   const authenticated = requireRoles(authorizeUser, authCookie, ['customer', 'staff', 'admin']);
   const canManage = requireRoles(authorizeUser, authCookie, ['staff', 'admin']);
+
+  router.post('/', authenticated, async (_request, response) => {
+    try {
+      if (!submitOrder) throw new Error('Order submission unavailable.');
+      const orderId = await submitOrder.execute(response.locals.authenticatedUser.id as number);
+      response.status(201).json({ orderId, status: 'pending' });
+    } catch (error) {
+      if (error instanceof ChatInputError || error instanceof OrderSubmissionError) {
+        response.status(400).json({ message: error.message }); return;
+      }
+      console.error('Order submission failed:', error instanceof Error ? error.message : 'Unknown error');
+      response.status(500).json({ message: 'Não foi possível enviar a encomenda.' });
+    }
+  });
 
   router.get('/dashboard', canManage, async (_request, response) => {
     try { response.json({ orders: await service.listDashboard() }); }

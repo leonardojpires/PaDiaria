@@ -7,7 +7,7 @@ import type { ChatReply } from '../../shared/api/chat-api';
 import { cakePricingApi, catalogApi } from '../../shared/api/catalog-api';
 import type { CatalogItem } from '../../shared/api/catalog-api';
 import { ChatQuestion } from './ChatQuestion';
-import { PaymentModal } from './PaymentModal';
+import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 
 interface Message { author: 'user' | 'assistant'; text: string }
 interface Catalog { flavours: CatalogItem[]; fillings: CatalogItem[]; frosting: CatalogItem[] }
@@ -31,7 +31,8 @@ function Conversation() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
-  const [paymentConfirmationOpen, setPaymentConfirmationOpen] = useState(false);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [submittedOrderId, setSubmittedOrderId] = useState<number | null>(null);
   const messageList = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,6 +68,7 @@ function Conversation() {
       const reply = await chatApi.send(message, selection);
       setMessages(previous => [...previous, { author: 'user', text: label }, { author: 'assistant', text: reply.message }]);
       setConversation(reply);
+      if (Object.keys(reply.draft).length === 0) setSubmittedOrderId(null);
 
       // A plain-text reply may interrupt a cake question. Restore its controls from the server.
       if (reply.state === 'answering') {
@@ -91,6 +93,22 @@ function Conversation() {
     event.preventDefault();
     if (!messageText.trim()) return;
     if (await send(messageText.trim())) setMessageText('');
+  }
+
+  async function confirmOrder() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/orders', { method: 'POST', credentials: 'include' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Não foi possível enviar a encomenda.');
+      setSubmittedOrderId(result.orderId);
+      setConfirmationOpen(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível enviar a encomenda.');
+      setConfirmationOpen(false);
+    } finally { setBusy(false); }
   }
 
   function itemName(items: CatalogItem[], id: number | undefined) {
@@ -155,9 +173,10 @@ function Conversation() {
         {!loading && conversation?.state === 'questioning' && <ChatQuestion key={`${conversation.specification}-${reload}`} question={conversation} busy={busy} pricePerKg={pricePerKg}
           onAnswer={(answer, label) => send('', answer, label)} />}
 
-        {!loading && conversation?.state === 'ready' && <div className="chat-actions">
+        {submittedOrderId && <p className="payment-status" role="status">Encomenda nº {submittedOrderId} enviada. Aguarde a aceitação da padaria. O pagamento será disponibilizado posteriormente.</p>}
+        {!loading && conversation?.state === 'ready' && !submittedOrderId && <div className="chat-actions">
           <p>Reveja o resumo e confirme as suas escolhas.</p>
-          <button className="button button-primary" disabled={disabled} onClick={() => setPaymentConfirmationOpen(true)}>Confirmar especificações</button>
+          <button className="button button-primary" disabled={disabled} onClick={() => setConfirmationOpen(true)}>Confirmar encomenda</button>
         </div>}
 
         <form className="chat-composer" onSubmit={submitMessage}>
@@ -180,12 +199,14 @@ function Conversation() {
         {conversation?.state !== 'answering' && <p className="chat-hint">{draft.weight === undefined
           ? 'Subtotal dos artigos escolhidos. O preço por kg será aplicado depois de indicar o peso.'
           : `Preço calculado pelo peso, ao valor de ${formatPrice(pricePerKg)}/kg, e pelos artigos escolhidos.`}</p>}
-        <p className="chat-hint">Esta é uma configuração. A confirmação não efetua pagamentos nem cria uma encomenda.</p>
+        <p className="chat-hint">Ao confirmar, a encomenda é enviada à padaria para aceitação. O pagamento será disponibilizado posteriormente.</p>
         {conversation && conversation.state !== 'answering' && <button className="button button-secondary" disabled={disabled} onClick={() => void send('Quero cancelar a configuração do bolo.')}>Cancelar configuração</button>}
       </aside>
     </div>
 
-    {paymentConfirmationOpen && <PaymentModal flavour={flavourName} fillings={fillingNames}
-      frosting={frostingName} onClose={() => setPaymentConfirmationOpen(false)} />}
+    {confirmationOpen && <ConfirmationModal title="Enviar encomenda?"
+      description={`${flavourName} · ${fillingNames} · ${frostingName}. A encomenda ficará a aguardar aceitação da padaria.`}
+      confirmLabel="Enviar encomenda" busy={busy}
+      onCancel={() => setConfirmationOpen(false)} onConfirm={() => void confirmOrder()} />}
   </main>;
 }

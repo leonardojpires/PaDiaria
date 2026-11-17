@@ -9,7 +9,7 @@ interface OrderRow extends RowDataPacket {
   flavour_id: number;
   frosting_id: number | null;
   weight: string | number;
-  payment_type: string;
+  payment_type: string | null;
   format: string;
   price: string | number;
   status: string;

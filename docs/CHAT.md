@@ -1,5 +1,7 @@
 # Cake assistant
 
+Current confirmation flow: the Ready button opens an order review dialog and sends `POST /api/orders`. The backend uses the signed-in user's completed draft and current catalog prices to create an unpaid pending order. The customer sees its number and waits for bakery acceptance. Staff acceptance shows an email/payment-link placeholder in the dashboard; email and payment are not implemented in this stage. Earlier references below to confirmation creating no order describe the previous flow and are superseded by this paragraph.
+
 The signed-in customer page is `/assistente`. Links are available in navigation, the account page and the signed-in landing-page calls to action. It uses the existing React application and HttpOnly authentication cookie. All interface content is Portuguese.
 
 ## Local setup

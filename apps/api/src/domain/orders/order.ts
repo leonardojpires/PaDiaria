@@ -9,7 +9,7 @@ export interface OrderProps {
   frostingId?: number | null;
   fillingIds?: number[];
   weight: number;
-  paymentType: string;
+  paymentType: string | null;
   format: string;
   price: number;
   status?: string;
@@ -20,7 +20,7 @@ function isValidId(id: number): boolean {
 }
 
 function isValidDecimal(value: number, max: number): boolean {
-  return Number.isFinite(value) && value <= max && Math.round(value * 100) === value * 100;
+  return Number.isFinite(value) && value <= max && Math.abs(Math.round(value * 100) - value * 100) < 1e-6;
 }
 
 export class Order {
@@ -30,13 +30,13 @@ export class Order {
   readonly frostingId: number | null;
   readonly fillingIds: readonly number[];
   readonly weight: number;
-  readonly paymentType: string;
+  readonly paymentType: string | null;
   readonly format: string;
   readonly price: number;
   readonly status: string;
 
   constructor(props: OrderProps) {
-    const paymentType = props.paymentType.trim();
+    const paymentType = props.paymentType?.trim() ?? null;
     const format = props.format.trim();
     const status = (props.status ?? 'pending').trim();
     const fillingIds = props.fillingIds ?? [];
@@ -61,7 +61,7 @@ export class Order {
       throw new Error('O peso deve ser positivo e ter no máximo duas casas decimais.');
     }
 
-    if (!paymentType || paymentType.length > 50 || !format || format.length > 50 || !status || status.length > 50) {
+    if ((paymentType !== null && (!paymentType || paymentType.length > 50)) || !format || format.length > 50 || !status || status.length > 50) {
       throw new Error('O pagamento, formato e estado são obrigatórios e não podem exceder 50 caracteres.');
     }
 

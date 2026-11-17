@@ -1,5 +1,11 @@
 # Project work log
 
+## 2026-11-17 - Submit unpaid orders for staff acceptance
+
+The owner replaced the previous payment-first flow. Customer confirmation now posts to the authenticated orders endpoint, reads the complete draft from shared API chat memory, validates current catalog selections, calculates the price on the server, and creates an unpaid `pending` order. Payment method is null; apply migration `2026-11-17-003-allow-unpaid-orders.sql`. Confirmation retries in the same active conversation reuse its recorded order ID; this receipt is in API memory and clears with cancellation/restart, like drafts. Concurrent confirmation/chat requests are guarded. A later identical purchase should start a new configuration.
+
+The chat displays the submitted order number and awaiting-acceptance message. The dashboard reads these orders through its existing API, offers an explicit Accept action, and displays a payment-link/email placeholder after acceptance. The old payment creation/status entry point is disabled pending the new payment-link stage; the webhook remains available for already initiated legacy payments. No email is sent. Updated the project agreement to match the owner's new instruction. Validation: workspace typechecks and production builds passed. SQL was not applied; live database/browser checks were not performed.
+
 ## 2026-11-17 - Connect dashboard orders to API
 
 Replaced demonstration orders with staff/admin API data. Added repository/service operations to list dashboard orders with customer, flavour, weight, format, price, status and creation date, and to update only the order status. Added protected dashboard listing and status routes, Portuguese loading/error states, refresh control and existing success/error toasts. Status changes update the UI only after persistence succeeds. Allowed statuses match the existing panel options; no transition restrictions were introduced. Customer order routes remain scoped to their own user. Typecheck and production build passed; live database/UI verification was not performed.

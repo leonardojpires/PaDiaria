@@ -1,5 +1,9 @@
 # Stripe test payments
 
+## Current workflow: acceptance before payment
+
+Customer confirmation now creates an unpaid pending order through `POST /api/orders`. Staff/admin accept it in the dashboard. Email and payment links are placeholders for a later implementation step. Apply `database/migrations/2026-11-17-003-allow-unpaid-orders.sql`; new orders have `payment_type = NULL`. The former `/api/payments` creation/status routes return 409 while the new payment-link workflow is pending. The webhook can still fulfill payments initiated under the previous flow. The Stripe instructions below describe that legacy flow, not the current customer confirmation path.
+
 Apply `database/migrations/2026-11-17-002-add-payments.sql` after the catalog migrations. Configure `STRIPE_SECRET_KEY=sk_test_...` and `STRIPE_WEBHOOK_SECRET=whsec_...` in the API environment. Live keys and live events are rejected.
 
 The authenticated `POST /api/payments` endpoint confirms the current Ready configuration for payment. It accepts no price or draft from the browser: it reads the signed-in user's saved draft and current catalog prices. It returns a PaymentIntent client secret, ID, EUR amount in cents and currency. Only card payments are enabled. A repeated identical configuration and price uses the same Stripe idempotency key; starting an identical second purchase is not yet supported.

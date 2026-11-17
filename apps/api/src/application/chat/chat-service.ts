@@ -58,6 +58,27 @@ export class ChatService {
   // A saved draft means this user has started configuring a cake.
   private readonly drafts = new Map<number, ChatDraft>();
   private readonly processingUsers = new Set<number>();
+  private readonly submittedOrders = new Map<number, number>();
+
+  async submitOrder(userId: number, create: (draft: ChatDraft) => Promise<number>): Promise<number> {
+    const submittedId = this.submittedOrders.get(userId);
+    if (submittedId !== undefined) return submittedId;
+    if (this.processingUsers.has(userId)) throw new ChatInputError('Aguarde a operação anterior.');
+
+    const draft = this.drafts.get(userId);
+    if (!draft || specifications.some(name => draft[name] === undefined)) {
+      throw new ChatInputError('Complete as especificações antes de confirmar a encomenda.');
+    }
+
+    this.processingUsers.add(userId);
+    try {
+      const orderId = await create(structuredClone(draft));
+      this.submittedOrders.set(userId, orderId);
+      return orderId;
+    } finally {
+      this.processingUsers.delete(userId);
+    }
+  }
 
   constructor(
     private readonly flavours: CatalogItemRepository<CatalogItem>,
@@ -143,6 +164,7 @@ export class ChatService {
 
       if (intent === 'cancel') {
         this.drafts.delete(userId);
+        this.submittedOrders.delete(userId);
 
         return { state: 'answering', message: 'Configuração cancelada.', draft: {} };
       }
@@ -158,7 +180,7 @@ export class ChatService {
 
       if (state === 'ready') {
         const confirmationMessage = intent === 'confirm'
-          ? 'Confirmou as especificações do bolo. Nenhum pagamento foi efetuado e nenhuma encomenda foi criada.'
+          ? 'As especificações estão prontas. Use o botão Confirmar encomenda para enviar o pedido à padaria.'
           : 'Confirme as especificações do seu bolo.';
 
         return { state, message: confirmationMessage, draft };

@@ -9,7 +9,7 @@ interface OrderResponse {
   frostingId: number | null;
   fillingIds: readonly number[];
   weight: number;
-  paymentType: string;
+  paymentType: string | null;
   format: string;
   price: number;
   status: string;

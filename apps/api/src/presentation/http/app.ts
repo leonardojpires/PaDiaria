@@ -11,8 +11,8 @@ export function createApp() {
   const app = express();
   const authModule = createAuthModule();
   const catalogModule = createCatalogModule(authModule);
-  const orderModule = createOrderModule(authModule);
   const chatModule = createChatModule(authModule);
+  const orderModule = createOrderModule(authModule, chatModule.service);
   const payments = createPaymentModule(chatModule.service, authModule);
 
   app.disable('x-powered-by');
@@ -26,7 +26,7 @@ export function createApp() {
   app.use('/api/catalog', catalogModule.router);
   app.use('/api/orders', orderModule.router);
   app.use('/api/chat', chatModule.router);
-  app.use('/api/payments', payments.router);
+  app.use('/api/payments', (_request, response) => response.status(409).json({ message: 'O pagamento será disponibilizado após a aceitação da encomenda.' }));
 
   app.use((_request, response) => response.status(404).json({ message: 'Recurso não encontrado.' }));
   return app;

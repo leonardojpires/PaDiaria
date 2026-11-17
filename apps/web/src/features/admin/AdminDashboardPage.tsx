@@ -372,7 +372,13 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
             <button type="button" className="order-card-main" aria-expanded={selectedOrderId === order.id} onClick={() => setSelectedOrderId(selectedOrderId === order.id ? null : order.id)}>
               <span className="order-card-id">{order.id}</span><span className="order-summary"><strong>{order.customer}</strong><small>{order.cake}</small></span><span className="order-date">{new Date(order.date).toLocaleString('pt-PT')}</span><StatusBadge status={order.status} /><span className="order-price">{formatPrice(order.amount)}</span>
             </button>
-            {selectedOrderId === order.id && <div className="order-detail"><p><strong>Observações:</strong> {order.note}</p><div className="order-status-control"><label htmlFor={`status-${order.id}`}>Estado da encomenda</label><select id={`status-${order.id}`} value={order.status} onChange={event => setPendingOrderStatus({ orderId: order.id, status: event.target.value as OrderStatus })}>{Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div><small>Esta alteração é local e não será enviada ao cliente.</small></div>}
+            {selectedOrderId === order.id && <div className="order-detail">
+              <p><strong>Formato:</strong> {order.note}</p>
+              {order.status === 'pending' && <button type="button" className="button button-primary" disabled={savingOrder} onClick={() => setPendingOrderStatus({ orderId: order.id, status: 'accepted' })}>Aceitar encomenda</button>}
+              {order.status === 'accepted' && <p className="payment-status">Encomenda aceite. O envio do e-mail e do link de pagamento estará disponível numa próxima etapa.</p>}
+              <div className="order-status-control"><label htmlFor={`status-${order.id}`}>Estado da encomenda</label><select id={`status-${order.id}`} value={order.status} disabled={savingOrder} onChange={event => setPendingOrderStatus({ orderId: order.id, status: event.target.value as OrderStatus })}>{Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>
+              <small>As alterações são guardadas na encomenda.</small>
+            </div>}
           </article>)}
             {visibleOrders.length === 0 && <p className="empty-state">Não há encomendas neste estado.</p>}
           </div>
@@ -455,7 +461,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   {pendingOrderStatus && <ConfirmationModal
     busy={savingOrder}
     title="Confirmar alteração do estado?"
-    description={`A encomenda ${pendingOrderStatus.orderId} ficará como “${statusLabels[pendingOrderStatus.status]}”. Este exemplo não atualiza uma encomenda real nem envia notificações.`}
+    description={`A encomenda ${pendingOrderStatus.orderId} ficará como “${statusLabels[pendingOrderStatus.status]}”. A alteração será guardada.`}
     confirmLabel="Confirmar estado"
     onCancel={() => setPendingOrderStatus(null)}
     onConfirm={confirmOrderStatusChange}

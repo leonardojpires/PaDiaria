@@ -1,5 +1,7 @@
 # Database structure
 
+The current acceptance-first order flow requires migration `2026-11-17-003-allow-unpaid-orders.sql`: `orders.payment_type` becomes nullable, allowing unpaid orders to be submitted as `pending`. Confirmation stores the backend-calculated price; staff acceptance changes the order status to `accepted`. Payment links and email are a later stage. This supersedes earlier notes requiring a payment method at insertion or deferring order creation until payment.
+
 Source: the owner's bakery ER diagram supplied on 2026-11-15. The stock-unit extension is provided separately as a migration and is not part of the initial schema.
 
 ## Tables in the model
