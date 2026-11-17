@@ -8,6 +8,7 @@ const dbPort = Number(process.env.DB_PORT ?? '3306');
 const dbName = (process.env.DB_NAME ?? 'padiaria').trim();
 const dbUser = (process.env.DB_USER ?? 'padiaria').trim();
 const dbPassword = process.env.DB_PASSWORD ?? '';
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim() ?? '';
 
 if (!['development', 'test', 'production'].includes(nodeEnv)) {
   throw new Error('NODE_ENV must be development, test, or production.');
@@ -38,4 +39,5 @@ export const env = {
   DB_NAME: dbName,
   DB_USER: dbUser,
   DB_PASSWORD: dbPassword,
+  STRIPE_SECRET_KEY: stripeSecretKey,
 };
