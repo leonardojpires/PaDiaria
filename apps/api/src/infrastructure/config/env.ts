@@ -8,6 +8,7 @@ const dbPort = Number(process.env.DB_PORT ?? '3306');
 const dbName = (process.env.DB_NAME ?? 'padiaria').trim();
 const dbUser = (process.env.DB_USER ?? 'padiaria').trim();
 const dbPassword = process.env.DB_PASSWORD ?? '';
+const dbSsl = (process.env.DB_SSL ?? 'false').trim().toLowerCase();
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim() ?? '';
 
 if (!['development', 'test', 'production'].includes(nodeEnv)) {
@@ -30,6 +31,10 @@ if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) {
   throw new Error('DB_PORT must be an integer between 1 and 65535.');
 }
 
+if (!['true', 'false'].includes(dbSsl)) {
+  throw new Error('DB_SSL must be true or false.');
+}
+
 export const env = {
   NODE_ENV: nodeEnv,
   HOST: host,
@@ -39,5 +44,6 @@ export const env = {
   DB_NAME: dbName,
   DB_USER: dbUser,
   DB_PASSWORD: dbPassword,
+  DB_SSL: dbSsl === 'true',
   STRIPE_SECRET_KEY: stripeSecretKey,
 };

@@ -1,8 +1,6 @@
 -- Development only. All three accounts use: PaDiaria-demo-2026!
 -- This bcrypt hash was generated with the application's cost of 12.
 -- Existing accounts, passwords and roles are never changed.
-USE padiaria;
-
 INSERT INTO users (name, email, password, role)
 SELECT seed.name, seed.email,
   '$2b$12$fCmJe1VCiDCDNKzD5cdUb.8MRRnhOAbcDKddK3cJZMeVJ5xwt6cPa',

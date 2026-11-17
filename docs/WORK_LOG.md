@@ -737,3 +737,6 @@ Vercel's web-root build could not find tsc because TypeScript was only declared 
 
 ## Configure frontend API host
 Added VITE_API_URL for the deployed API base path. When unset, frontend requests remain same-origin at /api and Vite proxies them to localhost:3000 for local development. Routed auth, catalog, chat, orders, admin, and payment requests through one URL helper.
+
+## Enable TLS for hosted MySQL
+Added optional DB_SSL=true support to the shared MySQL connection configuration so the SQL runner and API can connect to providers requiring TLS. Local development defaults to false. API typecheck passed. Set DB_SSL=true for the hosted Enzonic database before rerunning migrations.
