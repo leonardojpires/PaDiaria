@@ -8,6 +8,7 @@ const MAX_INT32 = 2 ** 31 - 1;
 interface CatalogItemResponse {
   id: number;
   name: string;
+  price: number;
   stockQuantity: number;
   unitId: number | null;
 }
@@ -30,6 +31,9 @@ function parseCatalogItemBody(body: unknown, update: boolean): CreateCatalogItem
   const name = body.name.trim();
   if (!name || name.length > 255) return null;
 
+  const price = body.price;
+  if (typeof price !== 'number' || !Number.isFinite(price) || price < 0 || price > 99999999.99 || Math.abs(price * 100 - Math.round(price * 100)) > 1e-8) return null;
+
   if (!Number.isInteger(body.unitId) || (body.unitId as number) <= 0 || (body.unitId as number) > MAX_INT32) return null;
 
   if (update && (!Number.isInteger(body.stockQuantity) || (body.stockQuantity as number) < 0 || (body.stockQuantity as number) > MAX_INT32)) {
@@ -40,9 +44,10 @@ function parseCatalogItemBody(body: unknown, update: boolean): CreateCatalogItem
     return null;
   }
 
-  if (update) return { name, stockQuantity: body.stockQuantity as number, unitId: body.unitId as number };
+  if (update) return { name, price, stockQuantity: body.stockQuantity as number, unitId: body.unitId as number };
   return {
     name,
+    price,
     unitId: body.unitId as number,
     ...(body.stockQuantity === undefined ? {} : { stockQuantity: body.stockQuantity as number }),
   };
@@ -50,7 +55,7 @@ function parseCatalogItemBody(body: unknown, update: boolean): CreateCatalogItem
 
 function toResponse(item: CatalogItem): CatalogItemResponse {
   if (item.id === null) throw new Error('O artigo de catálogo não tem identificador.');
-  return { id: item.id, name: item.name, stockQuantity: item.stockQuantity, unitId: item.unitId };
+  return { id: item.id, name: item.name, price: item.price, stockQuantity: item.stockQuantity, unitId: item.unitId };
 }
 
 function sendError(response: Response, error: unknown): void {
@@ -101,7 +106,7 @@ export function createCatalogController<T extends CatalogItem>(service: CatalogI
     create: async (request: Request, response: Response) => {
       const input = parseCatalogItemBody(request.body, false);
       if (!input) {
-        response.status(400).json({ message: 'Indique um nome válido e uma quantidade em stock inteira não negativa.' });
+        response.status(400).json({ message: 'Indique o nome, preço em euros com até duas casas decimais e quantidade em stock válidos.' });
         return;
       }
 
@@ -121,7 +126,7 @@ export function createCatalogController<T extends CatalogItem>(service: CatalogI
 
       const input = parseCatalogItemBody(request.body, true);
       if (!input) {
-        response.status(400).json({ message: 'Indique um nome válido e uma quantidade em stock inteira não negativa.' });
+        response.status(400).json({ message: 'Indique o nome, preço em euros com até duas casas decimais e quantidade em stock válidos.' });
         return;
       }
 

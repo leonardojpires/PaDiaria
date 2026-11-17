@@ -3,3 +3,5 @@
 This folder contains standalone SQL changes for databases created from an earlier schema. Apply each migration explicitly with `npm run db:run -- database/migrations/<filename>.sql` after confirming the database matches that migration's stated starting point.
 
 `2026-11-16-001-add-stock-units.sql` adds the staff-managed unit list and nullable unit references to the existing catalog tables. It is not included in `database/schema.sql` and there is no migration runner or migration tracking.
+
+`2026-11-17-001-add-catalog-prices.sql` adds fixed prices to flavours, fillings and frosting, then creates the singleton base cake price per kg. Apply it after the stock-unit migration and before the catalog seed files. Existing catalog rows receive EUR 0.00 until staff/admin update them in the dashboard.

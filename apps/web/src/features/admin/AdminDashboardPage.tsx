@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { catalogApi, unitApi } from '../../shared/api/catalog-api';
+import { cakePricingApi, catalogApi, unitApi } from '../../shared/api/catalog-api';
 import type { CatalogItem, CatalogKind, StockUnit } from '../../shared/api/catalog-api';
 import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import { Toast } from '../../shared/components/Toast';
@@ -68,8 +68,10 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   const [orderFilter, setOrderFilter] = useState<OrderStatus | 'all'>('all');
   const [catalog, setCatalog] = useState(emptyCatalog);
   const [units, setUnits] = useState<StockUnit[]>([]);
+  const [pricePerKg, setPricePerKg] = useState('0');
   const [catalogKind, setCatalogKind] = useState<CatalogKind>('flavours');
   const [itemName, setItemName] = useState('');
+  const [itemPrice, setItemPrice] = useState('0');
   const [itemStock, setItemStock] = useState('0');
   const [itemUnitId, setItemUnitId] = useState('');
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
@@ -81,8 +83,10 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   const [catalogReloadKey, setCatalogReloadKey] = useState(0);
   const [catalogError, setCatalogError] = useState('');
   const [unitsError, setUnitsError] = useState('');
+  const [pricingError, setPricingError] = useState('');
   const [savingCatalog, setSavingCatalog] = useState(false);
   const [savingUnit, setSavingUnit] = useState(false);
+  const [savingPricing, setSavingPricing] = useState(false);
   const [deletingCatalog, setDeletingCatalog] = useState(false);
   const [deletingUnit, setDeletingUnit] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<CatalogEntry | null>(null);
@@ -136,6 +140,19 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
     return () => { cancelled = true; };
   }, [catalogReloadKey]);
 
+  useEffect(() => {
+    let cancelled = false;
+    cakePricingApi.get().then(price => {
+      if (cancelled) return;
+      setPricePerKg(String(price));
+      setPricingError('');
+    }).catch(cause => {
+      if (!cancelled) setPricingError(cause instanceof Error ? cause.message : 'Não foi possível carregar o preço por kg.');
+    });
+
+    return () => { cancelled = true; };
+  }, [catalogReloadKey]);
+
   function changeOrderStatus(orderId: string, status: OrderStatus) {
     setOrders(current => current.map(order => order.id === orderId ? { ...order, status } : order));
     setToast({ type: 'success', message: `Estado da encomenda ${orderId} atualizado neste exemplo.` });
@@ -144,6 +161,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   function startEdit(item: CatalogEntry) {
     setEditingItemId(item.id);
     setItemName(item.name);
+    setItemPrice(String(item.price));
     setItemStock(String(item.stockQuantity));
     setItemUnitId(item.unitId === null ? '' : String(item.unitId));
     setToast(null);
@@ -152,6 +170,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   function resetItemForm() {
     setEditingItemId(null);
     setItemName('');
+    setItemPrice('0');
     setItemStock('0');
     setItemUnitId(String(units[0]?.id ?? ''));
   }
@@ -159,14 +178,15 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
   async function saveCatalogItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const stock = Number(itemStock);
-    if (!itemName.trim() || !Number.isInteger(stock) || stock < 0 || stock > 2147483647 || !itemUnitId) return;
+    const price = Number(itemPrice);
+    if (!itemName.trim() || !Number.isInteger(stock) || stock < 0 || stock > 2147483647 || !Number.isFinite(price) || price < 0 || price > 99999999.99 || Math.abs(price * 100 - Math.round(price * 100)) > 1e-8 || !itemUnitId) return;
 
     setSavingCatalog(true);
     setToast(null);
     try {
       const savedItem = editingItemId === null
-        ? await catalogApi.create(catalogKind, { name: itemName.trim(), stockQuantity: stock, unitId: Number(itemUnitId) })
-        : await catalogApi.update(catalogKind, editingItemId, { name: itemName.trim(), stockQuantity: stock, unitId: Number(itemUnitId) });
+        ? await catalogApi.create(catalogKind, { name: itemName.trim(), price, stockQuantity: stock, unitId: Number(itemUnitId) })
+        : await catalogApi.update(catalogKind, editingItemId, { name: itemName.trim(), price, stockQuantity: stock, unitId: Number(itemUnitId) });
 
       setCatalog(current => ({
         ...current,
@@ -180,6 +200,25 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
       setToast({ type: 'error', message: cause instanceof Error ? cause.message : 'Não foi possível guardar o artigo.' });
     } finally {
       setSavingCatalog(false);
+    }
+  }
+
+  async function savePricePerKg(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const price = Number(pricePerKg);
+    if (!Number.isFinite(price) || price < 0 || price > 99999999.99 || Math.abs(price * 100 - Math.round(price * 100)) > 1e-8) return;
+
+    setSavingPricing(true);
+    setToast(null);
+    try {
+      const savedPrice = await cakePricingApi.update(price);
+      setPricePerKg(String(savedPrice));
+      setPricingError('');
+      setToast({ type: 'success', message: 'Preço base por kg atualizado.' });
+    } catch (cause) {
+      setPricingError(cause instanceof Error ? cause.message : 'Não foi possível guardar o preço por kg.');
+    } finally {
+      setSavingPricing(false);
     }
   }
 
@@ -320,6 +359,11 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
 
         {activeTab === 'catalog' && <section aria-labelledby="catalog-title">
           <div className="panel-title-row"><div><p className="dashboard-eyebrow">Artigos da padaria</p><h2 id="catalog-title">Catálogo</h2><p className="panel-description">Organize os sabores, coberturas e recheios disponíveis.</p></div></div>
+          <form className="catalog-form pricing-form" onSubmit={savePricePerKg}>
+            <label className="field"><span>Preço base do bolo por kg (€)</span><input type="number" min="0" max="99999999.99" step="0.01" value={pricePerKg} onChange={event => setPricePerKg(event.target.value)} required /></label>
+            {pricingError && <p className="form-message error-message" role="alert">{pricingError}</p>}
+            <button className="button button-primary" type="submit" disabled={savingPricing}>{savingPricing ? 'A guardar…' : 'Guardar preço por kg'}</button>
+          </form>
           <div className="catalog-tabs" role="group" aria-label="Tipo de artigo">
             {(Object.keys(catalogLabels) as CatalogKind[]).map(kind => <button type="button" aria-pressed={catalogKind === kind} className={catalogKind === kind ? 'is-active' : ''} key={kind} onClick={() => { setCatalogKind(kind); resetItemForm(); }}>{catalogLabels[kind]} <span>{catalog[kind].length}</span></button>)}
           </div>
@@ -328,6 +372,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
               <p className="dashboard-eyebrow">{editingItemId === null ? 'Novo artigo' : 'Editar artigo'}</p>
               <h3>{editingItemId === null ? `Adicionar ${catalogLabels[catalogKind].toLowerCase().slice(0, -1)}` : 'Atualizar artigo'}</h3>
               <label className="field"><span>Nome</span><input value={itemName} onChange={event => setItemName(event.target.value)} maxLength={255} required placeholder="Ex.: Chocolate" /></label>
+              <label className="field"><span>Preço adicional (€)</span><input type="number" min="0" max="99999999.99" step="0.01" value={itemPrice} onChange={event => setItemPrice(event.target.value)} required /></label>
               <label className="field"><span>Quantidade em stock</span><input type="number" min="0" max="2147483647" step="1" value={itemStock} onChange={event => setItemStock(event.target.value)} required /></label>
               <label className="field"><span>Unidade de stock</span><select value={itemUnitId} onChange={event => setItemUnitId(event.target.value)} required disabled={units.length === 0}><option value="">Selecione uma unidade</option>{units.map(unit => <option value={unit.id} key={unit.id}>{unit.name} ({unit.abbreviation})</option>)}</select></label>
               {units.length === 0 && !unitsError && <p className="form-hint">Crie uma unidade antes de adicionar artigos. <button type="button" className="dashboard-text-button" onClick={() => openPanel('units')}>Gerir unidades</button></p>}
@@ -338,7 +383,7 @@ export function AdminDashboardPage({ staffName }: { staffName: string }) {
             <div className="catalog-items"><div className="catalog-list-heading"><h3>{catalogLabels[catalogKind]}</h3><span>{catalog[catalogKind].length} artigos</span></div>
               {catalogLoading && <p className="empty-state" role="status">A carregar catálogo…</p>}
               {!catalogLoading && (catalogError || unitsError) && <div className="catalog-load-error"><p role="alert">{catalogError || unitsError}</p><button type="button" className="dashboard-text-button" onClick={() => { setCatalogError(''); setUnitsError(''); setCatalogReloadKey(value => value + 1); }}>Tentar novamente</button></div>}
-              {!catalogLoading && !catalogError && !unitsError && catalog[catalogKind].map(item => <article className="catalog-item-row" key={item.id}><span className="catalog-item-mark" aria-hidden="true">✳</span><span className="catalog-item-info"><strong>{item.name}</strong><small>{item.stockQuantity} {units.find(unit => unit.id === item.unitId)?.abbreviation ?? 'sem unidade atribuída'}</small></span><button type="button" className="icon-button" aria-label={`Editar ${item.name}`} onClick={() => startEdit(item)}>Editar</button><button type="button" className="icon-button danger-action" aria-label={`Remover ${item.name}`} onClick={() => setPendingDelete(item)}>Remover</button></article>)}
+              {!catalogLoading && !catalogError && !unitsError && catalog[catalogKind].map(item => <article className="catalog-item-row" key={item.id}><span className="catalog-item-mark" aria-hidden="true">✳</span><span className="catalog-item-info"><strong>{item.name}</strong><small>{item.stockQuantity} {units.find(unit => unit.id === item.unitId)?.abbreviation ?? 'sem unidade atribuída'}</small><small>Preço adicional: {formatPrice(item.price)}</small></span><button type="button" className="icon-button" aria-label={`Editar ${item.name}`} onClick={() => startEdit(item)}>Editar</button><button type="button" className="icon-button danger-action" aria-label={`Remover ${item.name}`} onClick={() => setPendingDelete(item)}>Remover</button></article>)}
               {!catalogLoading && !catalogError && !unitsError && catalog[catalogKind].length === 0 && <p className="empty-state">Ainda não há artigos nesta categoria.</p>}
             </div>
           </div>

@@ -28,6 +28,7 @@ All tables contain `created_at DATETIME` and `updated_at DATETIME`.
 - `users.role` allows `customer`, `staff`, and `admin`.
 - Every order requires a flavour; frosting is optional (`frosting_id` can be `NULL`).
 - Stock quantities remain whole numbers. The unit extension adds a separately managed unit list linked from catalog items.
+- Catalog pricing is a follow-up migration: flavours, fillings and frosting each have a fixed EUR add-on price; the singleton `cake_pricing` row stores the EUR base price per kg.
 - A unit has a name and an abbreviation. Both are unique. Unit records referenced by catalog items cannot be deleted.
 
 ## SQL choices
@@ -37,8 +38,8 @@ The original ER model's initial definition is in `database/schema.sql`, targetin
 - Single-column primary keys use auto-incrementing integers; the join table uses the composite key in the model.
 - Phone and address are optional. Other non-key fields are required. Orders therefore require weight, payment type, format, and price at insertion; this does not introduce draft-order behavior.
 - New users default to `customer`; stock defaults to zero; order status defaults to `pending`.
-- The schema and migration create no unit values. Optional development SQL seeders can populate example units and catalog items; staff/admin manage the operational unit list. The application does not convert between units.
-- Stock quantities and prices cannot be negative; weight must be positive. Catalog stock quantities remain whole numbers. Unit records are labels; no conversion, deduction, or pricing calculations are defined.
+- The schema and migrations create no unit values. Optional development SQL seeders can populate example units, catalog items and prices; staff/admin manage the operational unit list and prices. The application does not convert between units.
+- Stock quantities and prices cannot be negative; weight must be positive. Catalog stock quantities remain whole numbers. Unit records are labels; no conversion or stock deduction is defined. The pricing workflow calculates an estimate as `weight in kg × base EUR/kg + fixed selected flavour, filling and optional frosting prices`, rounded to cents for display. Payment and order creation remain separate.
 - `created_at` defaults to the insertion time. `updated_at` is maintained automatically on changes. These `DATETIME` values use the database session's time zone; a consistent time-zone policy is still needed before deployment.
 - Foreign keys have supporting indexes and restrict deletion or primary-key changes while referenced. Nothing is deleted automatically, including join rows. Deletion workflows remain future work.
 - Email is unique under the chosen case-insensitive collation. Unit names and abbreviations are unique; no uniqueness rule was added to catalog item names.
@@ -58,7 +59,7 @@ npm run db:run -- database/schema.sql
 
 The command defaults to `database/schema.sql`. It loads the same `databaseConfig` as the application pool, selecting `DB_NAME` on `DB_HOST` with `DB_USER` and `DB_PASSWORD`. It requires Node.js and the installed dependencies, not the MySQL CLI. MySQL must be running and the database and account must already exist.
 
-For an existing database, apply `database/migrations/2026-11-16-001-add-stock-units.sql` separately with `npm run db:run -- database/migrations/2026-11-16-001-add-stock-units.sql`. The migration creates the units table and adds nullable unit references to catalog tables. Existing rows keep their quantities with `unit_id = NULL`; assign the correct units from the dashboard. The migration creates no unit seed data. The initial `schema.sql` does not include these changes.
+For an existing database, apply `database/migrations/2026-11-16-001-add-stock-units.sql` and then `database/migrations/2026-11-17-001-add-catalog-prices.sql` with `npm run db:run -- database/migrations/<filename>.sql`. The unit migration creates the units table and adds nullable unit references to catalog tables. Existing rows keep their quantities with `unit_id = NULL`; assign the correct units from the dashboard. The pricing migration gives existing catalog rows EUR 0.00 add-on prices and creates the base-rate row at EUR 0.00/kg. Set operational prices in the staff/admin panel. The initial `schema.sql` does not include these extensions.
 
 Only the dedicated CLI connection enables multiple statements; the application pool does not. Run trusted project SQL files only. A file containing `USE` or explicitly qualified table names can override the configured target. SQL executes as written: there is no migration tracking or automatic rollback of DDL. If execution fails partway through, inspect the database before retrying. The command closes its connection and exits unsuccessfully on errors.
 
@@ -68,10 +69,10 @@ Constraint reference: [MySQL foreign keys](https://dev.mysql.com/doc/refman/8.4/
 
 ## Implementation notes
 
-Keep the table and column names from the diagram, including singular `frosting`. The `password` column will store password hashes, never plaintext. Staff/admin manage units and assign them to catalog items; customers can read the unit list. No unit conversions, stock deductions, or pricing logic are implied by this structure. The unit extension is a one-time standalone SQL file, not an automatic migration runner. No unit seed data is added.
+Keep the table and column names from the diagram, including singular `frosting`. The `password` column will store password hashes, never plaintext. Staff/admin manage units, catalog item prices and the base rate at `PUT /api/catalog/pricing`; customers can read unit lists and prices through the authenticated catalog API. The stock-unit and pricing extensions are standalone SQL migrations, not an automatic migration runner. Chat displays an estimate but does not persist a price, payment or order.
 
 The initial schema remains aligned with the original ER model. Apply the standalone unit migration only where that extension is wanted; there is no migration tracking or automatic migration runner.
 
 ## Optional development seeds
 
-Separate SQL files in `database/seeds` populate units, flavours, fillings, frosting and optional demonstration users. Run them through `npm run db:run -- database/seeds/<filename>.sql`. See [seed instructions](../database/seeds/README.md) for execution order, sample credentials, prerequisites and rerun behavior. These files are independent of the schema/migration and do not create orders.
+Separate SQL files in `database/seeds` populate units, flavours, fillings, frosting, an example cake base price and optional demonstration users. Run them through `npm run db:run -- database/seeds/<filename>.sql` after applying both migrations. See [seed instructions](../database/seeds/README.md) for execution order, sample prices, credentials and rerun behavior. These files do not create orders.

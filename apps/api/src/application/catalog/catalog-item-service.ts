@@ -5,12 +5,14 @@ import { UnitNotFoundError } from './unit-service.js';
 
 export interface CreateCatalogItemInput {
   name: string;
+  price: number;
   stockQuantity?: number;
   unitId: number;
 }
 
 export interface UpdateCatalogItemInput {
   name: string;
+  price: number;
   stockQuantity: number;
   unitId: number;
 }
@@ -60,6 +62,7 @@ export class CatalogItemService<T extends CatalogItem> {
     const updatedItem = new this.itemClass({
       id: existingItem.id,
       name: input.name,
+      price: input.price,
       stockQuantity: input.stockQuantity,
       unitId: input.unitId,
     });

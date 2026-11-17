@@ -1,7 +1,8 @@
 -- Development examples. Run 01-units.sql first.
 -- Sample stock: 20 kg per new item. Existing stock and units are preserved.
-INSERT INTO flavours (name, stock_quantity, unit_id)
-SELECT seed.name, 20, units.id
+USE padiaria;
+INSERT INTO flavours (name, stock_quantity, unit_id, price)
+SELECT seed.name, 20, units.id, 2.00
 FROM (
   SELECT 'Chocolate' AS name
   UNION ALL SELECT 'Baunilha'

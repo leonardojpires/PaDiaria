@@ -14,7 +14,7 @@ export interface ChatReply {
   input?: 'checkbox' | 'text';
   multiple?: boolean;
   optional?: boolean;
-  options?: { id: number; name: string }[];
+  options?: { id: number; name: string; price: number }[];
 }
 
 async function request(path: string, options: RequestInit = {}): Promise<ChatReply> {

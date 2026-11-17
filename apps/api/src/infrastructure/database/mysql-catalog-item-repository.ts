@@ -8,6 +8,7 @@ type CatalogTable = 'fillings' | 'flavours' | 'frosting';
 interface CatalogItemRow extends RowDataPacket {
   id: number;
   name: string;
+  price: number | string;
   stock_quantity: number;
   unit_id: number | null;
 }
@@ -21,7 +22,7 @@ export class MysqlCatalogItemRepository<T extends CatalogItem> implements Catalo
 
   async findAll(): Promise<T[]> {
     const [rows] = await this.database.execute<CatalogItemRow[]>(
-      `SELECT id, name, stock_quantity, unit_id FROM ${this.table} ORDER BY id`,
+      `SELECT id, name, price, stock_quantity, unit_id FROM ${this.table} ORDER BY id`,
     );
 
     return rows.map(row => this.toItem(row));
@@ -29,7 +30,7 @@ export class MysqlCatalogItemRepository<T extends CatalogItem> implements Catalo
 
   async findById(id: number): Promise<T | null> {
     const [rows] = await this.database.execute<CatalogItemRow[]>(
-      `SELECT id, name, stock_quantity, unit_id FROM ${this.table} WHERE id = ? LIMIT 1`,
+      `SELECT id, name, price, stock_quantity, unit_id FROM ${this.table} WHERE id = ? LIMIT 1`,
       [id],
     );
 
@@ -42,11 +43,11 @@ export class MysqlCatalogItemRepository<T extends CatalogItem> implements Catalo
     }
 
     const [result] = await this.database.execute<ResultSetHeader>(
-      `INSERT INTO ${this.table} (name, stock_quantity, unit_id) VALUES (?, ?, ?)`,
-      [item.name, item.stockQuantity, item.unitId],
+      `INSERT INTO ${this.table} (name, price, stock_quantity, unit_id) VALUES (?, ?, ?, ?)`,
+      [item.name, item.price, item.stockQuantity, item.unitId],
     );
 
-    return this.createItem({ id: result.insertId, name: item.name, stockQuantity: item.stockQuantity, unitId: item.unitId });
+    return this.createItem({ id: result.insertId, name: item.name, price: item.price, stockQuantity: item.stockQuantity, unitId: item.unitId });
   }
 
   async update(item: T): Promise<T> {
@@ -55,8 +56,8 @@ export class MysqlCatalogItemRepository<T extends CatalogItem> implements Catalo
     }
 
     await this.database.execute<ResultSetHeader>(
-      `UPDATE ${this.table} SET name = ?, stock_quantity = ?, unit_id = ? WHERE id = ?`,
-      [item.name, item.stockQuantity, item.unitId, item.id],
+      `UPDATE ${this.table} SET name = ?, price = ?, stock_quantity = ?, unit_id = ? WHERE id = ?`,
+      [item.name, item.price, item.stockQuantity, item.unitId, item.id],
     );
 
     const updatedItem = await this.findById(item.id);
@@ -75,6 +76,6 @@ export class MysqlCatalogItemRepository<T extends CatalogItem> implements Catalo
   }
 
   private toItem(row: CatalogItemRow): T {
-    return this.createItem({ id: row.id, name: row.name, stockQuantity: row.stock_quantity, unitId: row.unit_id });
+    return this.createItem({ id: row.id, name: row.name, price: Number(row.price), stockQuantity: row.stock_quantity, unitId: row.unit_id });
   }
 }

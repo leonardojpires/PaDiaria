@@ -8,6 +8,8 @@ import { MysqlFillingRepository } from '../../infrastructure/database/mysql-fill
 import { MysqlFlavourRepository } from '../../infrastructure/database/mysql-flavour-repository.js';
 import { MysqlFrostingRepository } from '../../infrastructure/database/mysql-frosting-repository.js';
 import { MysqlUnitRepository } from '../../infrastructure/database/mysql-unit-repository.js';
+import { CakePricingService } from '../../application/catalog/cake-pricing-service.js';
+import { MysqlCakePricingRepository } from '../../infrastructure/database/mysql-cake-pricing-repository.js';
 import type { createAuthCookie } from './auth-cookie.js';
 import { createCatalogRouter } from './catalog-routes.js';
 
@@ -19,6 +21,7 @@ export function createCatalogModule(auth: { authorizeUser: AuthorizeUser; authCo
     fillings: new CatalogItemService(new MysqlFillingRepository(), Filling, units),
     flavours: new CatalogItemService(new MysqlFlavourRepository(), Flavour, units),
     frosting: new CatalogItemService(new MysqlFrostingRepository(), Frosting, units),
+    pricing: new CakePricingService(new MysqlCakePricingRepository()),
     units: new UnitService(units),
     ...auth,
   });

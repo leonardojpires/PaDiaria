@@ -4,7 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { chatApi } from '../../shared/api/chat-api';
 import type { ChatReply } from '../../shared/api/chat-api';
-import { catalogApi } from '../../shared/api/catalog-api';
+import { cakePricingApi, catalogApi } from '../../shared/api/catalog-api';
 import type { CatalogItem } from '../../shared/api/catalog-api';
 import { ChatQuestion } from './ChatQuestion';
 import { PaymentModal } from './PaymentModal';
@@ -24,6 +24,7 @@ export function ChatPage() {
 function Conversation() {
   const [conversation, setConversation] = useState<ChatReply | null>(null);
   const [catalog, setCatalog] = useState<Catalog>({ flavours: [], fillings: [], frosting: [] });
+  const [pricePerKg, setPricePerKg] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,11 +39,12 @@ function Conversation() {
     setLoading(true);
     setError('');
 
-    Promise.all([chatApi.current(), catalogApi.list('flavours'), catalogApi.list('fillings'), catalogApi.list('frosting')])
-      .then(([current, flavours, fillings, frosting]) => {
+    Promise.all([chatApi.current(), catalogApi.list('flavours'), catalogApi.list('fillings'), catalogApi.list('frosting'), cakePricingApi.get()])
+      .then(([current, flavours, fillings, frosting, basePricePerKg]) => {
         if (!active) return;
         setConversation(current);
         setCatalog({ flavours, fillings, frosting });
+        setPricePerKg(basePricePerKg);
         setMessages(previous => previous.length ? previous : [{ author: 'assistant', text: current.message }]);
       })
       .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar a conversa.'); })
@@ -96,11 +98,34 @@ function Conversation() {
     return items.find(item => item.id === id)?.name ?? 'Artigo indisponível';
   }
 
+  function formatPrice(amount: number) {
+    return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(amount);
+  }
+
   const draft = conversation?.draft ?? {};
   const disabled = busy || loading || !conversation;
-  const flavourName = itemName(catalog.flavours, draft.flavourId);
-  const fillingNames = draft.fillingIds?.map(id => itemName(catalog.fillings, id)).join(', ') || 'Por escolher';
-  const frostingName = draft.frostingId === null ? 'Sem cobertura' : itemName(catalog.frosting, draft.frostingId);
+  const selectedFlavour = catalog.flavours.find(item => item.id === draft.flavourId);
+  const selectedFillings = draft.fillingIds?.flatMap(id => catalog.fillings.filter(item => item.id === id)) ?? [];
+  const selectedFrosting = draft.frostingId == null ? undefined : catalog.frosting.find(item => item.id === draft.frostingId);
+  const flavourName = selectedFlavour ? `${selectedFlavour.name} (${formatPrice(selectedFlavour.price)})` : itemName(catalog.flavours, draft.flavourId);
+  const fillingNames = draft.fillingIds?.map(id => {
+    const filling = selectedFillings.find(item => item.id === id);
+    return filling ? `${filling.name} (${formatPrice(filling.price)})` : itemName(catalog.fillings, id);
+  }).join(', ') || 'Por escolher';
+  const frostingName = draft.frostingId === null
+    ? 'Sem cobertura'
+    : selectedFrosting ? `${selectedFrosting.name} (${formatPrice(selectedFrosting.price)})` : itemName(catalog.frosting, draft.frostingId);
+  const selectedAddOnsInCents = [
+    ...(selectedFlavour ? [selectedFlavour] : []),
+    ...selectedFillings,
+    ...(selectedFrosting ? [selectedFrosting] : []),
+  ].reduce((total, item) => total + Math.round(item.price * 100), 0);
+  const selectedPricesAreAvailable = (draft.flavourId === undefined || selectedFlavour !== undefined)
+    && (draft.fillingIds ?? []).every(id => selectedFillings.some(item => item.id === id))
+    && (draft.frostingId == null || selectedFrosting !== undefined);
+  // Work in cents and round the weighted base once to the nearest cent.
+  const basePriceInCents = Math.round(Math.round((draft.weight ?? 0) * 100) * Math.round(pricePerKg * 100) / 100);
+  const estimatedPrice = selectedPricesAreAvailable ? (basePriceInCents + selectedAddOnsInCents) / 100 : null;
 
   return <main className="chat-page">
     <header className="chat-heading">
@@ -127,7 +152,7 @@ function Conversation() {
           <button className="button button-primary" disabled={disabled} onClick={() => void send('Quero começar a configurar um bolo.')}>Configurar o meu bolo</button>
         </div>}
 
-        {!loading && conversation?.state === 'questioning' && <ChatQuestion key={`${conversation.specification}-${reload}`} question={conversation} busy={busy}
+        {!loading && conversation?.state === 'questioning' && <ChatQuestion key={`${conversation.specification}-${reload}`} question={conversation} busy={busy} pricePerKg={pricePerKg}
           onAnswer={(answer, label) => send('', answer, label)} />}
 
         {!loading && conversation?.state === 'ready' && <div className="chat-actions">
@@ -148,15 +173,19 @@ function Conversation() {
           <div><dt>Sabor</dt><dd>{flavourName}</dd></div>
           <div><dt>Recheios</dt><dd>{fillingNames}</dd></div>
           <div><dt>Cobertura</dt><dd>{frostingName}</dd></div>
-          <div><dt>Peso</dt><dd>{draft.weight === undefined ? 'Por indicar' : `${draft.weight.toLocaleString('pt-PT')} kg`}</dd></div>
+          <div><dt>Peso</dt><dd>{draft.weight === undefined ? 'Por indicar' : `${draft.weight.toLocaleString('pt-PT')} kg (${formatPrice(pricePerKg)}/kg)`}</dd></div>
           <div><dt>Formato</dt><dd>{draft.format ?? 'Por indicar'}</dd></div>
+          {conversation?.state !== 'answering' && <div className="chat-price"><dt>{draft.weight === undefined ? 'Subtotal atual' : 'Estimativa atual'}</dt><dd>{estimatedPrice === null ? 'Preço indisponível' : formatPrice(estimatedPrice)}</dd></div>}
         </dl>
+        {conversation?.state !== 'answering' && <p className="chat-hint">{draft.weight === undefined
+          ? 'Subtotal dos artigos escolhidos. O preço por kg será aplicado depois de indicar o peso.'
+          : `Preço calculado pelo peso, ao valor de ${formatPrice(pricePerKg)}/kg, e pelos artigos escolhidos.`}</p>}
         <p className="chat-hint">Esta é uma configuração. A confirmação não efetua pagamentos nem cria uma encomenda.</p>
         {conversation && conversation.state !== 'answering' && <button className="button button-secondary" disabled={disabled} onClick={() => void send('Quero cancelar a configuração do bolo.')}>Cancelar configuração</button>}
       </aside>
     </div>
 
-    {paymentConfirmationOpen && <PaymentModal draft={draft} flavour={flavourName} fillings={fillingNames}
+    {paymentConfirmationOpen && <PaymentModal draft={draft} flavour={flavourName} fillings={fillingNames} totalPrice={estimatedPrice}
       frosting={frostingName} onClose={() => setPaymentConfirmationOpen(false)} />}
   </main>;
 }

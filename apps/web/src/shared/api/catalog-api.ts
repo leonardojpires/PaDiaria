@@ -3,6 +3,7 @@ export type CatalogKind = 'fillings' | 'flavours' | 'frosting';
 export interface CatalogItem {
   id: number;
   name: string;
+  price: number;
   stockQuantity: number;
   unitId: number | null;
 }
@@ -23,8 +24,9 @@ interface CatalogItemResponse {
 
 interface UnitsResponse { units: StockUnit[] }
 interface UnitResponse { unit: StockUnit }
+interface CakePricingResponse { pricePerKg: number }
 
-async function request<T>(resource: CatalogKind | 'units', path = '', options: RequestInit = {}): Promise<T> {
+async function request<T>(resource: CatalogKind | 'units' | 'pricing', path = '', options: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/catalog/${resource}${path}`, {
     ...options,
     credentials: 'include',
@@ -48,16 +50,29 @@ export const catalogApi = {
     return (await request<CatalogItemsResponse>(kind)).items;
   },
 
-  async create(kind: CatalogKind, input: { name: string; stockQuantity?: number; unitId: number }): Promise<CatalogItem> {
+  async create(kind: CatalogKind, input: { name: string; price: number; stockQuantity?: number; unitId: number }): Promise<CatalogItem> {
     return (await request<CatalogItemResponse>(kind, '', { method: 'POST', body: JSON.stringify(input) })).item;
   },
 
-  async update(kind: CatalogKind, id: number, input: { name: string; stockQuantity: number; unitId: number }): Promise<CatalogItem> {
+  async update(kind: CatalogKind, id: number, input: { name: string; price: number; stockQuantity: number; unitId: number }): Promise<CatalogItem> {
     return (await request<CatalogItemResponse>(kind, `/${id}`, { method: 'PUT', body: JSON.stringify(input) })).item;
   },
 
   remove(kind: CatalogKind, id: number): Promise<void> {
     return request<void>(kind, `/${id}`, { method: 'DELETE' });
+  },
+};
+
+export const cakePricingApi = {
+  async get(): Promise<number> {
+    return (await request<CakePricingResponse>('pricing')).pricePerKg;
+  },
+
+  async update(pricePerKg: number): Promise<number> {
+    return (await request<CakePricingResponse>('pricing', '', {
+      method: 'PUT',
+      body: JSON.stringify({ pricePerKg }),
+    })).pricePerKg;
   },
 };
 

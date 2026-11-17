@@ -7,10 +7,11 @@ interface Props {
   flavour: string;
   fillings: string;
   frosting: string;
+  totalPrice: number | null;
   onClose: () => void;
 }
 
-export function PaymentModal({ draft, flavour, fillings, frosting, onClose }: Props) {
+export function PaymentModal({ draft, flavour, fillings, frosting, totalPrice, onClose }: Props) {
   const [paymentMethod, setPaymentMethod] = useState('card');
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -28,6 +29,7 @@ export function PaymentModal({ draft, flavour, fillings, frosting, onClose }: Pr
         <li><strong>Cobertura:</strong> {frosting}</li>
         <li><strong>Peso:</strong> {draft.weight?.toLocaleString('pt-PT')} kg</li>
         <li><strong>Formato:</strong> {draft.format}</li>
+        <li><strong>Preço estimado:</strong> {totalPrice === null ? 'Indisponível' : new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(totalPrice)}</li>
       </ul>
 
       <fieldset className="payment-methods">

@@ -534,3 +534,27 @@ These sources demonstrate a direct completion request with system/user messages 
 **Changes:** Added a dedicated PaymentModal and connected the Ready button to open it. It displays the cake summary, offers card and Multibanco choices, and shows disabled card-number, expiry and security-code fields. It explains that payment is unavailable; the continue button is disabled. No card data is collected or sent, and no payment/order API is called. The fields are a UI placeholder pending Stripe Elements/Checkout integration.
 
 **Validation:** Both workspace typechecks and production builds passed. No payment request or order write was performed.
+
+## 2026-11-17 - Begin catalog pricing workflow
+
+The owner approved proceeding with the recommended formula: total = weight in kg × base price per kg + fixed selected flavour, filling and optional frosting add-on prices. The requested survey feature is not available among this session's tools; no survey was sent.
+
+Added `database/migrations/2026-11-17-001-add-catalog-prices.sql` with nonnegative EUR prices for catalog items and one base price-per-kg row. Updated development catalog seed SQL with sample fixed add-on prices. This is only the database groundwork. API domain/repository/controller, staff/admin price editing, customer draft price display, and payment/order integration are not yet implemented. The existing SQL runner must apply the stock-unit migration before catalog seeders; the new pricing migration must also be applied before the modified catalog seed files, otherwise their price column is missing. No SQL was run against a database.
+
+## 2026-11-17 - Complete cake pricing workflow
+
+**Request:** Finish pricing across the backend layers and frontend, including catalog prices, price-per-kg management, migration and SQL seeders.
+
+**Changes:** Added validated EUR `price` values to the catalog domain model and MySQL catalog repository reads/writes. Catalog API responses include prices; create/update requests validate nonnegative amounts with at most two decimal places. Added a small price-per-kg repository, application service, and authenticated API: customers/staff/admin can read the base rate; staff/admin can change it. The dashboard now edits each flavour, filling and frosting add-on price and the base rate per kg.
+
+The customer chat uses the loaded catalog prices to show an interim subtotal and a rounded estimate using `weight in kg × base price per kg + selected fixed add-ons`. The estimate is repeated in the confirmation modal and is explicitly informational. No price is persisted with the draft, no Stripe work or order creation was added, and any future payment endpoint must calculate from database prices again. Added a base-rate development seeder and documented the migration/seeder order, sample prices, and rerun behavior. Updated `docs/CHAT.md` and `docs/DATABASE.md` to match the implementation.
+
+**Validation:** `npm run typecheck` and `npm run build` passed for both workspaces, and `git diff --check` reported no whitespace errors. The SQL migration/seeds were not run because no live database target was confirmed. Automated tests were not added or run.
+
+## 2026-11-17 - Show catalog prices beside chat choices
+
+**Request:** Display each specification's price next to its name on the frontend.
+
+**Changes:** Chat option responses now include each database-backed catalog price. The checkbox UI shows the fixed add-on price beside every flavour, filling and frosting name; the weight prompt and summary show the base price per kg. The selected specification names in the summary and confirmation modal also include their prices.
+
+**Validation:** `npm run typecheck`, `npm run build`, and `git diff --check` passed. No database migration or tests were run.

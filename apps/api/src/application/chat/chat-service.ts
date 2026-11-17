@@ -23,7 +23,7 @@ export interface ChatReply extends ChatContext {
   input?: 'checkbox' | 'text';
   multiple?: boolean;
   optional?: boolean;
-  options?: { id: number; name: string }[];
+  options?: { id: number; name: string; price: number }[];
 }
 
 export type ChatInterpretation = {
@@ -292,7 +292,7 @@ export class ChatService {
 
       for (const item of await catalogRepository.findAll()) {
         if (item.id !== null) {
-          reply.options.push({ id: item.id, name: item.name });
+          reply.options.push({ id: item.id, name: item.name, price: item.price });
         }
       }
     }
