@@ -7,6 +7,7 @@ import type { ChatReply } from '../../shared/api/chat-api';
 import { catalogApi } from '../../shared/api/catalog-api';
 import type { CatalogItem } from '../../shared/api/catalog-api';
 import { ChatQuestion } from './ChatQuestion';
+import { PaymentModal } from './PaymentModal';
 
 interface Message { author: 'user' | 'assistant'; text: string }
 interface Catalog { flavours: CatalogItem[]; fillings: CatalogItem[]; frosting: CatalogItem[] }
@@ -29,6 +30,7 @@ function Conversation() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
+  const [paymentConfirmationOpen, setPaymentConfirmationOpen] = useState(false);
   const messageList = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -96,6 +98,9 @@ function Conversation() {
 
   const draft = conversation?.draft ?? {};
   const disabled = busy || loading || !conversation;
+  const flavourName = itemName(catalog.flavours, draft.flavourId);
+  const fillingNames = draft.fillingIds?.map(id => itemName(catalog.fillings, id)).join(', ') || 'Por escolher';
+  const frostingName = draft.frostingId === null ? 'Sem cobertura' : itemName(catalog.frosting, draft.frostingId);
 
   return <main className="chat-page">
     <header className="chat-heading">
@@ -127,7 +132,7 @@ function Conversation() {
 
         {!loading && conversation?.state === 'ready' && <div className="chat-actions">
           <p>Reveja o resumo e confirme as suas escolhas.</p>
-          <button className="button button-primary" disabled={disabled} onClick={() => void send('Confirmo as especificações do bolo.')}>Confirmar especificações</button>
+          <button className="button button-primary" disabled={disabled} onClick={() => setPaymentConfirmationOpen(true)}>Confirmar especificações</button>
         </div>}
 
         <form className="chat-composer" onSubmit={submitMessage}>
@@ -140,9 +145,9 @@ function Conversation() {
       <aside className="chat-summary" aria-labelledby="draft-heading">
         <p className="eyebrow">As suas escolhas</p><h2 id="draft-heading">O seu bolo, até agora</h2>
         <dl>
-          <div><dt>Sabor</dt><dd>{itemName(catalog.flavours, draft.flavourId)}</dd></div>
-          <div><dt>Recheios</dt><dd>{draft.fillingIds?.map(id => itemName(catalog.fillings, id)).join(', ') || 'Por escolher'}</dd></div>
-          <div><dt>Cobertura</dt><dd>{draft.frostingId === null ? 'Sem cobertura' : itemName(catalog.frosting, draft.frostingId)}</dd></div>
+          <div><dt>Sabor</dt><dd>{flavourName}</dd></div>
+          <div><dt>Recheios</dt><dd>{fillingNames}</dd></div>
+          <div><dt>Cobertura</dt><dd>{frostingName}</dd></div>
           <div><dt>Peso</dt><dd>{draft.weight === undefined ? 'Por indicar' : `${draft.weight.toLocaleString('pt-PT')} kg`}</dd></div>
           <div><dt>Formato</dt><dd>{draft.format ?? 'Por indicar'}</dd></div>
         </dl>
@@ -150,5 +155,8 @@ function Conversation() {
         {conversation && conversation.state !== 'answering' && <button className="button button-secondary" disabled={disabled} onClick={() => void send('Quero cancelar a configuração do bolo.')}>Cancelar configuração</button>}
       </aside>
     </div>
+
+    {paymentConfirmationOpen && <PaymentModal draft={draft} flavour={flavourName} fillings={fillingNames}
+      frosting={frostingName} onClose={() => setPaymentConfirmationOpen(false)} />}
   </main>;
 }

@@ -518,3 +518,19 @@ These sources demonstrate a direct completion request with system/user messages 
 **Changes:** Catch the SDK's APIConnectionError and return a short Portuguese message asking the user to check internet connectivity. Removed console.log(error), which printed the full SDK stack and nested cause, and log only the error type. Added regression tests for the connection error mapping and HTTP response. No bypass or fabricated assistant intent was added.
 
 **Validation:** npm run typecheck passed. Production build and git diff --check passed. Tests were not run because the same approval usage limit blocked their execution. Live DNS and Groq access remain unverified from the user's machine.
+
+## 2026-11-17 - Add cake review modal before payment
+
+**Request:** Add a payment-related confirmation modal to the chat and connect the Ready confirmation button.
+
+**Changes:** The Ready button opens the existing accessible native-dialog ConfirmationModal with the selected flavour, fillings, frosting, kg weight and format. Updated its description to accept React content so the cake summary can be a labelled list. The modal tells the customer that payment method is chosen later and that this confirmation neither charges nor creates an order. Its confirm action adds a clear local assistant acknowledgement and closes the modal; it does not call the chat API or simulate payment/order state. Cancel and Escape close it.
+
+**Validation:** Both workspace typechecks and production builds pass. No payment API, order persistence or automated UI test was added.
+
+## 2026-11-17 - Add payment details modal placeholder
+
+**Request:** Replace the previous review dialog with a payment modal using familiar Stripe-style checkout inputs, without implementing Stripe.
+
+**Changes:** Added a dedicated PaymentModal and connected the Ready button to open it. It displays the cake summary, offers card and Multibanco choices, and shows disabled card-number, expiry and security-code fields. It explains that payment is unavailable; the continue button is disabled. No card data is collected or sent, and no payment/order API is called. The fields are a UI placeholder pending Stripe Elements/Checkout integration.
+
+**Validation:** Both workspace typechecks and production builds passed. No payment request or order write was performed.

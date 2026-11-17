@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
 interface ConfirmationModalProps {
   title: string;
-  description: string;
+  description: ReactNode;
   confirmLabel: string;
   busy?: boolean;
   destructive?: boolean;
@@ -33,7 +34,7 @@ export function ConfirmationModal({
     <div className="confirmation-content">
       <span className={destructive ? 'confirmation-icon is-danger' : 'confirmation-icon'} aria-hidden="true">{destructive ? '!' : '?'}</span>
       <h2 id="confirmation-title">{title}</h2>
-      <p id="confirmation-description">{description}</p>
+      <div className="confirmation-description" id="confirmation-description">{description}</div>
       <div className="confirmation-actions">
         <button type="button" className="button button-secondary" onClick={onCancel} disabled={busy}>Cancelar</button>
         <button type="button" className={destructive ? 'button button-danger' : 'button button-primary'} onClick={onConfirm} disabled={busy}>{busy ? 'A guardar…' : confirmLabel}</button>
