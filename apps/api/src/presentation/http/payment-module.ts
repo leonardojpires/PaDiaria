@@ -41,6 +41,7 @@ async function createOrderForSuccessfulPayment(intent: Stripe.PaymentIntent): Pr
     }
 
     if (payment.order_id !== null) {
+      await connection.execute('UPDATE orders SET payment_type = ? WHERE id = ?', ['card', payment.order_id]);
       await connection.commit();
       return payment.order_id;
     }
@@ -90,13 +91,40 @@ function createPaymentRouter(chat: ChatService, auth: Auth) {
       if (!rows[0]) { response.sendStatus(404); return; }
       const intent = await getStripeClient().paymentIntents.retrieve(request.params.id as string);
       let orderId = rows[0].order_id;
-      if (intent.status === 'succeeded' && orderId === null) {
+      if (intent.status === 'succeeded') {
         orderId = await createOrderForSuccessfulPayment(intent);
       }
-      response.json({ orderId, paymentStatus: intent.status });
+      response.json({ orderId: intent.status === 'succeeded' ? orderId : null, paymentStatus: intent.status });
     } catch (error) {
       console.error('Payment status check failed:', error instanceof Error ? error.message : 'Unknown error');
       response.status(503).json({ message: 'Não foi possível consultar a encomenda.' });
+    }
+  });
+
+  router.post('/orders/:orderId', customerOnly, async (request, response) => {
+    response.setHeader('Cache-Control', 'no-store');
+    const orderId = Number(request.params.orderId);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) { response.sendStatus(400); return; }
+    try {
+      const userId = response.locals.authenticatedUser.id as number;
+      const [orders] = await pool.execute<RowDataPacket[]>('SELECT * FROM orders WHERE id = ? AND user_id = ?', [orderId, userId]);
+      const order = orders[0];
+      if (!order) { response.sendStatus(404); return; }
+      if (order.status !== 'accepted') {
+        response.status(409).json({ message: 'A encomenda deve estar aceite para efetuar o pagamento.' }); return;
+      }
+      const amount = Math.round(Number(order.price) * 100);
+      if (!Number.isSafeInteger(amount) || amount < 50 || amount > 99999999) { response.sendStatus(400); return; }
+      const intent = await getStripeClient().paymentIntents.create(
+        { amount, currency: 'eur', payment_method_types: ['card'] },
+        { idempotencyKey: 'order-' + orderId + '-' + amount },
+      );
+      await pool.execute('INSERT IGNORE INTO payments (id, user_id, draft, amount, order_id) VALUES (?, ?, ?, ?, ?)',
+        [intent.id, userId, '{}', amount, orderId]);
+      response.json({ clientSecret: intent.client_secret, paymentIntentId: intent.id, amount });
+    } catch (error) {
+      console.error('Order payment preparation failed:', error instanceof Error ? error.message : 'Unknown error');
+      response.status(503).json({ message: 'N?o foi poss?vel preparar o pagamento.' });
     }
   });
 

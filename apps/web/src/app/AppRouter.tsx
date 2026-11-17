@@ -1,3 +1,4 @@
+import { OrderPaymentPage } from '../features/chat/OrderPaymentPage';
 import { Route, Routes } from 'react-router-dom';
 import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from '../features/auth/AuthPages';
 import { ChatPage } from '../features/chat/ChatPage';
@@ -16,6 +17,7 @@ export function AppRouter() {
       <Route path="repor-palavra-passe" element={<ResetPasswordPage />} />
       <Route path="verificar-email" element={<VerifyEmailPage />} />
       <Route path="conta" element={<AccountPage />} />
+      <Route path="encomendas/:orderId/pagamento" element={<OrderPaymentPage />} />
       <Route path="assistente" element={<ChatPage />} />
       <Route path="painel" element={<AdminDashboardRoute />} />
       <Route path="*" element={<NotFoundPage />} />

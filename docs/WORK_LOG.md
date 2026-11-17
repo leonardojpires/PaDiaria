@@ -609,3 +609,22 @@ The customer chat uses the loaded catalog prices to show an interim subtotal and
 **Validation:** API TypeScript typecheck and `git diff --check` passed. No message was sent because the local SMTP host, account and sender are not configured.
 
 **Follow-up:** The local SMTP values now pass format checks, while the runtime still reported the generic configuration error. Improved the validation message to identify only the invalid/missing setting names, which should expose stale or overridden runtime values without logging secrets.
+
+## Order payment link
+Added authenticated accepted-order payment preparation using the stored order total, a frontend payment route reusing Stripe Elements, and APP_URL-based email links. Verified Stripe success marks the existing order as card paid without creating another order. Test keys remain required. Live SMTP/Stripe delivery was not exercised.
+
+## Fix missing acceptance email payment link
+The previous edit calculated paymentUrl but left the placeholder sentence in the email body. Replaced that sentence with the actual order payment URL. Existing delivered emails cannot change; the correction applies to newly sent emails. API typecheck passed. No email was sent during validation.
+
+## Preserve the session on payment links
+Aligned the email URL default and local localhost APP_URL with Vite?s 127.0.0.1 hostname. Cookies are scoped to the hostname, so localhost links cannot reuse a 127.0.0.1 login. The payment page now waits for authentication loading and only asks signed-out users to log in. Existing email links retain their original hostname.
+
+## Fix payment preparation conflict
+Removed payment_type=card as a payment preparation blocker: the method is not proof of payment. Accepted status is still required, and Stripe idempotency preserves the same payment intent. The frontend now displays the API failure reason. Both workspace typechecks passed. Live Stripe was not exercised.
+## Route Stripe payments to the payment module
+
+**Finding:** `app.ts` mounted a catch-all 409 response at `/api/payments` instead of the Stripe payment router. Therefore every payment request returned 409 before order status or Stripe was checked.
+
+**Change:** Mounted `payments.router` at `/api/payments`; the verified webhook route remains mounted separately.
+
+**Validation:** API typecheck and `git diff --check` pass. Restart the API before trying payment again.

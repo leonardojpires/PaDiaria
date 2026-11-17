@@ -21,6 +21,7 @@ interface Props {
   flavour: string;
   fillings: string;
   frosting: string;
+  orderId?: number;
   onClose: () => void;
 }
 
@@ -35,7 +36,7 @@ async function requestPayment(path: string, method = 'GET') {
   return body;
 }
 
-export function PaymentModal({ flavour, fillings, frosting, onClose }: Props) {
+export function PaymentModal({ flavour, fillings, frosting, orderId, onClose }: Props) {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,7 +49,7 @@ export function PaymentModal({ flavour, fillings, frosting, onClose }: Props) {
     setError('');
 
     try {
-      setPayment(await requestPayment('', 'POST'));
+      setPayment(await requestPayment(orderId ? `/orders/${orderId}` : '', 'POST'));
     } catch {
       setError('Não foi possível preparar o pagamento. Tente novamente.');
       showToast('error', 'Não foi possível preparar o pagamento.');
@@ -129,10 +130,10 @@ function PaymentForm({ payment, onToast }: {
   }, [submitted, orderId, payment.paymentIntentId, onToast]);
 
   useEffect(() => {
-    if (orderId) onToast('success', `Pagamento confirmado. Encomenda nº ${orderId} criada.`);
+    if (orderId) onToast('success', `Pagamento confirmado. Encomenda nº ${orderId} paga.`);
   }, [orderId, onToast]);
 
-  if (orderId) return <p className="payment-status" role="status">Pagamento confirmado. Encomenda nº {orderId} criada.</p>;
+  if (orderId) return <p className="payment-status" role="status">Pagamento confirmado. Encomenda nº {orderId} paga.</p>;
   if (submitted) return <p className="payment-status" role="status">{message || 'Pagamento enviado. A aguardar confirmação…'}</p>;
 
   return <form onSubmit={async event => {

@@ -27,6 +27,7 @@ export class NodemailerOrderAcceptedEmail implements OrderAcceptedEmail {
       disableFileAccess: true, disableUrlAccess: true,
     });
 
+    const paymentUrl = new URL(`/encomendas/${input.orderId}/pagamento`, process.env.APP_URL || 'http://127.0.0.1:5173').href;
     const total = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(input.price);
     const result = await this.transporter.sendMail({
       from,
@@ -36,7 +37,7 @@ export class NodemailerOrderAcceptedEmail implements OrderAcceptedEmail {
         `Olá, ${input.name}!`, '',
         `A sua encomenda nº ${input.orderId} foi aceite pela PaDiaria.`,
         `Total: ${total}`, '',
-        'O link de pagamento será disponibilizado posteriormente.', '',
+        `Efetue o pagamento da sua encomenda: ${paymentUrl}`, '',
         'Obrigado por escolher a PaDiaria.',
       ].join('\n'),
     });
