@@ -746,3 +746,7 @@ Added credentialed CORS for the exact origin configured by APP_URL, including OP
 
 ## Configure multiple frontend origins for CORS
 API now accepts exact origins from APP_URL and optional comma-separated CORS_ORIGINS, supporting a stable frontend domain and explicit Vercel preview domains. CORS still returns credentials only to allowlisted origins. Set the origins in Render and redeploy the API. Typecheck passes.
+
+## Fix Vercel refreshes on client routes
+
+Added `apps/web/vercel.json` with a rewrite from frontend paths to `/index.html`. The React Router then resolves routes such as `/conta` and `/encomendas/:orderId` after Vercel serves the SPA entry point, avoiding the platform's 404 on direct navigation or refresh. This assumes the Vercel project root is `apps/web`, consistent with the web-workspace build setup. Configuration inspected locally; Vercel deployment behavior still needs confirmation after a redeploy.
